@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elemental Benders</title>
+<style>
+  body {
+    margin: 0; min-height: 100vh; background: #15121c; color: #eee;
+    font-family: system-ui, sans-serif; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 10px; }
+  canvas { width: 100%; max-width: 800px; height: auto; border-radius: 10px; background: #2a2438; }
+  #elements { display: flex; gap: 8px; margin: 12px 0 6px; flex-wrap: wrap; justify-content: center; }
+  #elements button {
+    background: #2a2438; color: #eee; border: 2px solid #444; border-radius: 8px;
+    padding: 8px 14px; font-size: 0.95rem; cursor: pointer;
+  }
+  #elements button.active { border-color: #ffd27a; background: #3d3352; }
+  #info { font-size: 0.85rem; opacity: 0.75; text-align: center; margin: 4px 0; }
+</style>
+</head>
+<body>
+  <h1>Elemental Benders</h1>
+  <canvas id="game" width="800" height="450"></canvas>
+  <div id="elements">
+    <button data-el="fire" tabindex="-1">1 · Fire</button>
+    <button data-el="water" tabindex="-1">2 · Water</button>
+    <button data-el="earth" tabindex="-1">3 · Earth</button>
+    <button data-el="air" tabindex="-1">4 · Air</button>
+  </div>
+  <p id="info">
+    Move: ←/→ or A/D · Jump: ↑ or W · Cast: Space (hold) · Element: 1–4 · Restart: R<br>
+    Water beats Fire, Fire beats Earth, Earth beats Air, Air beats Water — when shots clash, the winner survives.
+  </p>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 800, H = 450, GROUND = 380, GRAVITY = 0.6;
+
+const ELEMENTS = {
+  fire:  { name: 'Fire',  color: '#ff6a2b', glow: '#ffd27a', speed: 9,   dmg: 12, r: 9,  cooldown: 40 },
+  water: { name: 'Water', color: '#3aa8ff', glow: '#b8ecff', speed: 6.5, dmg: 9,  r: 12, cooldown: 46 },
+  earth: { name: 'Earth', color: '#a0703f', glow: '#e8c08a', speed: 5,   dmg: 16, r: 13, cooldown: 62 },
+  air:   { name: 'Air',   color: '#e6fbff', glow: '#ffffff', speed: 11,  dmg: 6,  r: 8,  cooldown: 28 }
+};
+// BEATS[a] = the element that a beats when projectiles clash
+const BEATS = { water: 'fire', fire: 'earth', earth: 'air', air: 'water' };
+const ELEMENT_KEYS = ['fire', 'water', 'earth', 'air'];
+
+const keys = {};
+let player, enemy, projectiles, particles, winner;
+
+function makeFighter(x, color, facing, isAI) {
+  return { x, y: GROUND - 70, w: 36, h: 70, vx: 0, vy: 0, kx: 0, hp: 100, el: 'fire',
+           facing, cd: 0, stun: 0, color, isAI, elTimer: 0, onGround: true };
+}
+
+function reset() {
+  player = makeFighter(120, '#ffb347', 1, false);
+  enemy = makeFighter(W - 156, '#7fd3ff', -1, true);
+  enemy.el = 'water';
+  projectiles = [];
+  particles = [];
+  winner = null;
+}
+
+const down = (...codes) => codes.some(c => keys[c]);
+
+function setPlayerElement(el) {
+  player.el = el;
+  document.querySelectorAll('#elements button').forEach(b =>
+    b.classList.toggle('active', b.dataset.el === el));
+}
+
+function step(dt) {
+  if (winner) return;
+
+  // Player input
+  let dir = (down('ArrowRight', 'KeyD') ? 1 : 0) - (down('ArrowLeft', 'KeyA') ? 1 : 0);
+  if (player.stun > 0) dir = 0;
+  player.vx = dir * 3.2;
+  player.facing = dir ? dir : (enemy.x >= player.x ? 1 : -1);
+  if (down('ArrowUp', 'KeyW') && player.onGround && player.stun <= 0) player.vy = -11.5;
+  if (down('Space') && player.cd <= 0 && player.stun <= 0) cast(player);
+
+  updateEnemy(dt);
+  updateFighter(player, dt);
+  updateFighter(enemy, dt);
+  updateProjectiles(dt);
+  updateParticles(dt);
+
+  if (player.hp <= 0) winner = 'The AI bender wins!';
+  else if (enemy.hp <= 0) winner = 'You win!';
+}
+
+function updateFighter(f, dt) {
+  f.cd = Math.max(0, f.cd - dt);
+  f.stun = Math.max(0, f.stun - dt);
+  f.vy += GRAVITY * dt;
+  f.y += f.vy * dt;
+  if (f.y >= GROUND - f.h) { f.y = GROUND - f.h; f.vy = 0; f.onGround = true; }
+  else f.onGround = false;
+  f.x += (f.vx + f.kx) * dt;
+  f.kx *= Math.pow(0.9, dt);
+  f.x = Math.max(0, Math.min(W - f.w, f.x));
+}
+
+// Simple AI: keeps distance, dodges, switches element, casts
+function updateEnemy(dt) {
+  const e = enemy;
+  e.elTimer -= dt;
+  if (e.elTimer <= 0) {
+    e.el = ELEMENT_KEYS[Math.floor(Math.random() * ELEMENT_KEYS.length)];
+    e.elTimer = 150 + Math.random() * 150;
+  }
+
+  const dx = player.x - e.x;
+  const dist = Math.abs(dx);
+  e.facing = dx >= 0 ? 1 : -1;
+
+  let dir = 0;
+  if (dist > 200) dir = e.facing;
+  else if (dist < 90) dir = -e.facing;
+
+  const incoming = projectiles.some(p =>
+    p.owner === player && Math.abs(p.x - e.x) < 110 && Math.abs(p.y - (e.y + e.h * 0.4)) < 40);
+  if (e.onGround && e.stun <= 0) {
+    if (incoming && Math.random() < 0.15 * dt) e.vy = -11.5;
+    else if (Math.random() < 0.005 * dt) e.vy = -11.5;
+  }
+
+  e.vx = e.stun > 0 ? 0 : dir * 2.4;
+  if (e.stun <= 0 && e.cd <= 0 && Math.random() < 0.035 * dt) cast(e);
+}
+
+function cast(f) {
+  const el = ELEMENTS[f.el];
+  const p = {
+    x: f.facing > 0 ? f.x + f.w + 6 : f.x - 6,
+    y: f.y + f.h * 0.4,
+    vx: f.facing * el.speed, vy: 0,
+    el: f.el, owner: f, dmg: el.dmg, r: el.r, life: 220, grav: 0
+  };
+  if (f.el === 'earth') { p.vy = -6; p.grav = 0.35; p.life = 200; }
+  if (f.el === 'water') p.life = 160;
+  projectiles.push(p);
+  f.cd = el.cooldown;
+  f.kx -= f.facing * 0.8; // recoil
+  burst(p.x, p.y, el.glow, 6, 2);
+}
+
+function updateProjectiles(dt) {
+  for (const p of projectiles) {
+    if (p.dead) continue;
+    p.vy += p.grav * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+
+    if (p.life <= 0 || p.x < -30 || p.x > W + 30 || p.y > GROUND) {
+      p.dead = true;
+      burst(p.x, Math.min(p.y, GROUND), ELEMENTS[p.el].glow, 8, 2);
+      continue;
+    }
+
+    const t = p.owner === player ? enemy : player;
+    if (p.x > t.x - p.r && p.x < t.x + t.w + p.r && p.y > t.y - p.r && p.y < t.y + t.h + p.r) {
+      p.dead = true;
+      t.hp = Math.max(0, t.hp - p.dmg);
+      burst(p.x, p.y, ELEMENTS[p.el].glow, 14, 4);
+      applyEffect(t, p);
+    }
+  }
+
+  // Projectile clashes
+  for (let i = 0; i < projectiles.length; i++) {
+    for (let j = i + 1; j < projectiles.length; j++) {
+      const a = projectiles[i], b = projectiles[j];
+      if (a.dead || b.dead || a.owner === b.owner) continue;
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 1.2) {
+        if (BEATS[a.el] === b.el) b.dead = true;
+        else if (BEATS[b.el] === a.el) a.dead = true;
+        else { a.dead = true; b.dead = true; }
+        burst((a.x + b.x) / 2, (a.y + b.y) / 2, '#ffffff', 10, 3);
+      }
+    }
+  }
+
+  projectiles = projectiles.filter(p => !p.dead);
+}
+
+function applyEffect(t, p) {
+  if (p.el === 'water') t.stun = Math.max(t.stun, 40);          // splash stuns
+  else if (p.el === 'earth') t.stun = Math.max(t.stun, 14);     // rock staggers
+  else if (p.el === 'air') { t.kx += p.vx * 0.6; t.vy = -5; }   // gust blows back
+  else t.kx += p.vx * 0.25;                                     // fire shoves
+}
+
+function burst(x, y, color, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = Math.random() * speed;
+    const life = 20 + Math.random() * 15;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: 35, color });
+  }
+}
+
+function updateParticles(dt) {
+  for (const q of particles) {
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.vy += 0.1 * dt;
+    q.life -= dt;
+  }
+  particles = particles.filter(q => q.life > 0);
+}
+
+// ---------- Drawing ----------
+
+function draw() {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#1d1830');
+  sky.addColorStop(1, '#4a3b63');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#2b2344';
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND);
+  for (let x = 0; x <= W; x += 40) ctx.lineTo(x, GROUND - 40 - Math.sin(x * 0.02) * 25);
+  ctx.lineTo(W, GROUND);
+  ctx.fill();
+
+  ctx.fillStyle = '#3b2f2a';
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#5a4536';
+  ctx.fillRect(0, GROUND, W, 4);
+
+  drawFighter(enemy);
+  drawFighter(player);
+  for (const p of projectiles) drawProjectile(p);
+
+  for (const q of particles) {
+    ctx.globalAlpha = Math.max(0, q.life / q.max);
+    ctx.fillStyle = q.color;
+    ctx.fillRect(q.x - 2, q.y - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+
+  drawHUD();
+
+  if (winner) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 40px system-ui, sans-serif';
+    ctx.fillText(winner, W / 2, H / 2 - 10);
+    ctx.font = '18px system-ui, sans-serif';
+    ctx.fillText('Press R to fight again', W / 2, H / 2 + 26);
+  }
+}
+
+function drawFighter(f) {
+  const flash = f.stun > 0 && Math.floor(f.stun / 4) % 2 === 0;
+  const cx = f.x + f.w / 2;
+
+  ctx.save();
+  ctx.globalAlpha = flash ? 0.4 : 1;
+
+  // legs
+  ctx.fillStyle = '#2a2030';
+  ctx.fillRect(f.x + 6, f.y + f.h - 26, 8, 26);
+  ctx.fillRect(f.x + f.w - 14, f.y + f.h - 26, 8, 26);
+
+  // body
+  ctx.fillStyle = f.color;
+  ctx.fillRect(f.x + 2, f.y + 18, f.w - 4, f.h - 42);
+
+  // head
+  ctx.fillStyle = '#f1c9a5';
+  ctx.beginPath();
+  ctx.arc(cx, f.y + 11, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // casting arm
+  const hx = cx + f.facing * 24, hy = f.y + f.h * 0.4;
+  ctx.strokeStyle = f.color;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx, f.y + 24);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+
+  // element orb in hand
+  const el = ELEMENTS[f.el];
+  const grd = ctx.createRadialGradient(hx, hy, 1, hx, hy, 16);
+  grd.addColorStop(0, el.glow);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = el.color;
+  ctx.beginPath();
+  ctx.arc(hx, hy, f.cd <= 0 ? 8 : 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawProjectile(p) {
+  const el = ELEMENTS[p.el];
+  const grd = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * 2.2);
+  grd.addColorStop(0, el.glow);
+  grd.addColorStop(0.5, el.color);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (p.el === 'earth') {
+    ctx.fillStyle = '#6b4a2a';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (p.el === 'air') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 1.4, p.life * 0.3, p.life * 0.3 + 4);
+    ctx.stroke();
+  }
+}
+
+function drawBar(x, y, w, h, ratio, color, label, alignRight) {
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w * ratio, h);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.textAlign = alignRight ? 'right' : 'left';
+  ctx.fillText(label, alignRight ? x + w : x, y - 5);
+}
+
+function drawHUD() {
+  drawBar(20, 28, 300, 14, player.hp / 100, '#ffb347', 'You');
+  drawBar(W - 320, 28, 300, 14, enemy.hp / 100, '#7fd3ff', 'AI', true);
+
+  ctx.textAlign = 'left';
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.fillStyle = '#ddd';
+  ctx.fillText('Element: ' + ELEMENTS[player.el].name, 20, 62);
+  ctx.fillText('Element: ' + ELEMENTS[enemy.el].name, W - 320, 62);
+
+  // cast cooldown bar for the player
+  const ready = 1 - player.cd / ELEMENTS[player.el].cooldown;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(20, 70, 120, 6);
+  ctx.fillStyle = ready >= 1 ? '#8fff9e' : '#bbb';
+  ctx.fillRect(20, 70, 120 * Math.max(0, Math.min(1, ready)), 6);
+}
+
+// ---------- Input & loop ----------
+
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.key.length === 1 && e.key >= '1' && e.key <= '4') setPlayerElement(ELEMENT_KEYS[+e.key - 1]);
+  if (e.code === 'KeyR' && winner) reset();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+document.querySelectorAll('#elements button').forEach(b => {
+  b.onclick = () => { setPlayerElement(b.dataset.el); b.blur(); };
+});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(3, (now - last) / (1000 / 60));
+  last = now;
+  step(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+reset();
+setPlayerElement('fire');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

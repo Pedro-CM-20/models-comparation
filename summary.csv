@@ -1,0 +1,10 @@
+Index,Folder,Model,Provider,Runs,Items,WorkSeconds,WorkDuration,HTMLFile,HTMLBytes,HTMLLines,TokenStatus,InputTokens,UncachedInputTokens,CachedInputTokens,CacheCreationTokens,OutputTokens,ReasoningTokens,TotalTokens,ContextUsedTokens,ActualCostUSD,ApiEquivalentCostUSD
+1,01_deepseek-v4-1-flash-free,opencode/deepseek-v4.1-flash-free,opencode,1,193,1670.8,27m 50.8s,index.html,107678,2709,complete,8596731,124923,8471808,0,173561,109843,8770292,,0.0000,0.2966
+2,02_qwen4-local,qwen4-local,acpRegistry_qwen_code,2,82,1175.01,19m 35.0s,elemental-benders.html,15120,439,unavailable,,,,,,,,55755,0.0000,0.0000
+3,03_gemini-helium,gemini-helium,antigravity,1,23,113.11,1m 53.1s,elemental-benders.html,74079,2362,complete,492919,72485,420434,0,36363,2903,529282,60356,0.4130,0.4130
+4,04_claude-opus-5-5,claude-opus-5-5,claudeAgent,1,20,157.02,2m 37.0s,benders.html,22609,452,complete,382397,10,296356,86031,19068,2411,401465,,0.8708,0.8708
+5,05_gemini-4-carbon,gemini-4-carbon,antigravity,1,26,327.39,5m 27.4s,elemental-benders.html,58797,1883,complete,476431,99013,377418,0,34988,9721,511419,57863,1.1713,1.1713
+6,06_gemini-4-neon,gemini-4-neon,antigravity,1,22,159.67,2m 39.7s,index.html,37649,1295,complete,380661,58187,322474,0,18610,1914,399271,40017,0.5021,0.5021
+7,07_claude-sonnet-5-5,claude-sonnet-5-5,claudeAgent,1,8,91.47,1m 31.5s,benders.html,15737,360,complete,199859,6,156140,43713,13817,4367,213676,,0.2631,0.2631
+8,08_claude-haiku-5-5,claude-haiku-5-5,claudeAgent,1,7,85.22,1m 25.2s,elemental-benders.html,12527,398,complete,134772,4,51868,82900,21305,14015,156077,,0.0215,0.0215
+9,09_gemini-4-hydrogen,gemini-4-hydrogen,antigravity,1,19,82.67,1m 22.7s,elemental-benders.html,37815,1304,complete,320845,54755,266090,0,18558,2386,339403,40511,0.2413,0.2413

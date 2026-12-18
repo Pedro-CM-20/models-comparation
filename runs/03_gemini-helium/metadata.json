@@ -1,0 +1,66 @@
+{
+  "index": 3,
+  "folder": "03_gemini-helium",
+  "model": "gemini-helium",
+  "displayName": "gemini-helium",
+  "provider": "antigravity",
+  "createdAt": "2026-12-18T17:02:17.983Z",
+  "runCount": 1,
+  "itemCount": 23,
+  "workSeconds": 113.11,
+  "workDurationFormatted": "1m 53.1s",
+  "wallSeconds": 114.89,
+  "wallDurationFormatted": "1m 54.9s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 492919,
+    "uncachedInputTokens": 72485,
+    "cachedInputTokens": 420434,
+    "cacheCreationTokens": 0,
+    "outputTokens": 36363,
+    "reasoningTokens": 2903,
+    "totalTokens": 529282,
+    "contextUsage": {
+      "usedTokens": 60356,
+      "maxTokens": 1048576
+    }
+  },
+  "cost": {
+    "billingType": "paid_api_or_sub",
+    "actualCostUsd": 0.412983,
+    "apiEquivalentCostUsd": 0.412983,
+    "breakdownUsd": {
+      "uncachedInput": 0.108728,
+      "cachedInput": 0.031533,
+      "cacheCreation": 0.0,
+      "output": 0.272723
+    },
+    "ratesPerMillionUsd": {
+      "input": 1.5,
+      "output": 7.5,
+      "cacheRead": 0.075,
+      "cacheCreate": 0.0
+    },
+    "rateSource": "Google AI Studio published pricing ($1.50/1M in, $7.50/1M out; cache read estimated at 5% = $0.075/1M)"
+  },
+  "outputHtml": {
+    "filename": "elemental-benders.html",
+    "relativePath": "runs/03_gemini-helium/elemental-benders.html",
+    "bytes": 74079,
+    "lines": 2362
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T17:02:17.985Z",
+      "startedAt": "2026-12-18T17:02:19.765Z",
+      "completedAt": "2026-12-18T17:04:12.875Z",
+      "workSeconds": 113.11,
+      "wallSeconds": 114.89
+    }
+  ]
+}

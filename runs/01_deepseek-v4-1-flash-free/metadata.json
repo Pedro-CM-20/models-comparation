@@ -1,0 +1,63 @@
+{
+  "index": 1,
+  "folder": "01_deepseek-v4-1-flash-free",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "displayName": "deepseek-v4.1-flash-free",
+  "provider": "opencode",
+  "createdAt": "2026-12-18T15:39:53.845Z",
+  "runCount": 1,
+  "itemCount": 193,
+  "workSeconds": 1670.8,
+  "workDurationFormatted": "27m 50.8s",
+  "wallSeconds": 1671.18,
+  "wallDurationFormatted": "27m 51.2s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 8596731,
+    "uncachedInputTokens": 124923,
+    "cachedInputTokens": 8471808,
+    "cacheCreationTokens": 0,
+    "outputTokens": 173561,
+    "reasoningTokens": 109843,
+    "totalTokens": 8770292,
+    "contextUsage": null
+  },
+  "cost": {
+    "billingType": "free_cloud",
+    "actualCostUsd": 0.0,
+    "apiEquivalentCostUsd": 0.296581,
+    "breakdownUsd": {
+      "uncachedInput": 0.037477,
+      "cachedInput": 0.050831,
+      "cacheCreation": 0.0,
+      "output": 0.208273
+    },
+    "ratesPerMillionUsd": {
+      "input": 0.3,
+      "output": 1.2,
+      "cacheRead": 0.006,
+      "cacheCreate": 0.0
+    },
+    "rateSource": "Free tier ($0.00 actual); API-equivalent from LiteLLM (opencode_go/deepseek-v4.1-flash)"
+  },
+  "outputHtml": {
+    "filename": "index.html",
+    "relativePath": "runs/01_deepseek-v4-1-flash-free/index.html",
+    "bytes": 107678,
+    "lines": 2709
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T15:39:53.846Z",
+      "startedAt": "2026-12-18T15:39:54.220Z",
+      "completedAt": "2026-12-18T16:07:45.022Z",
+      "workSeconds": 1670.8,
+      "wallSeconds": 1671.18
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "index": 4,
+  "folder": "04_claude-opus-5-5",
+  "model": "claude-opus-5-5",
+  "displayName": "claude-opus-5-5",
+  "provider": "claudeAgent",
+  "createdAt": "2026-12-18T17:10:14.731Z",
+  "runCount": 1,
+  "itemCount": 20,
+  "workSeconds": 157.02,
+  "workDurationFormatted": "2m 37.0s",
+  "wallSeconds": 157.09,
+  "wallDurationFormatted": "2m 37.1s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 382397,
+    "uncachedInputTokens": 10,
+    "cachedInputTokens": 296356,
+    "cacheCreationTokens": 86031,
+    "outputTokens": 19068,
+    "reasoningTokens": 2411,
+    "totalTokens": 401465,
+    "contextUsage": null
+  },
+  "cost": {
+    "billingType": "paid_api_or_sub",
+    "actualCostUsd": 0.870826,
+    "apiEquivalentCostUsd": 0.870826,
+    "breakdownUsd": {
+      "uncachedInput": 4e-05,
+      "cachedInput": 0.059271,
+      "cacheCreation": 0.430155,
+      "output": 0.38136
+    },
+    "ratesPerMillionUsd": {
+      "input": 4.0,
+      "output": 20.0,
+      "cacheRead": 0.2,
+      "cacheCreate": 5.0
+    },
+    "rateSource": "LiteLLM pricing (claude-opus-5-5)"
+  },
+  "outputHtml": {
+    "filename": "benders.html",
+    "relativePath": "runs/04_claude-opus-5-5/benders.html",
+    "bytes": 22609,
+    "lines": 452
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T17:10:14.732Z",
+      "startedAt": "2026-12-18T17:10:14.806Z",
+      "completedAt": "2026-12-18T17:12:51.825Z",
+      "workSeconds": 157.02,
+      "wallSeconds": 157.09
+    }
+  ]
+}

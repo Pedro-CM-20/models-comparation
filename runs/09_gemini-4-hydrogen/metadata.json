@@ -1,0 +1,66 @@
+{
+  "index": 9,
+  "folder": "09_gemini-4-hydrogen",
+  "model": "gemini-4-hydrogen",
+  "displayName": "gemini-4-hydrogen",
+  "provider": "antigravity",
+  "createdAt": "2026-12-18T17:21:12.794Z",
+  "runCount": 1,
+  "itemCount": 19,
+  "workSeconds": 82.67,
+  "workDurationFormatted": "1m 22.7s",
+  "wallSeconds": 84.96,
+  "wallDurationFormatted": "1m 25.0s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 320845,
+    "uncachedInputTokens": 54755,
+    "cachedInputTokens": 266090,
+    "cacheCreationTokens": 0,
+    "outputTokens": 18558,
+    "reasoningTokens": 2386,
+    "totalTokens": 339403,
+    "contextUsage": {
+      "usedTokens": 40511,
+      "maxTokens": 1048576
+    }
+  },
+  "cost": {
+    "billingType": "paid_api_or_sub",
+    "actualCostUsd": 0.241274,
+    "apiEquivalentCostUsd": 0.241274,
+    "breakdownUsd": {
+      "uncachedInput": 0.082132,
+      "cachedInput": 0.019957,
+      "cacheCreation": 0.0,
+      "output": 0.139185
+    },
+    "ratesPerMillionUsd": {
+      "input": 1.5,
+      "output": 7.5,
+      "cacheRead": 0.075,
+      "cacheCreate": 0.0
+    },
+    "rateSource": "LiteLLM pricing (gemini/gemini-4-hydrogen)"
+  },
+  "outputHtml": {
+    "filename": "elemental-benders.html",
+    "relativePath": "runs/09_gemini-4-hydrogen/elemental-benders.html",
+    "bytes": 37815,
+    "lines": 1304
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T17:21:12.794Z",
+      "startedAt": "2026-12-18T17:21:15.079Z",
+      "completedAt": "2026-12-18T17:22:37.752Z",
+      "workSeconds": 82.67,
+      "wallSeconds": 84.96
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "index": 7,
+  "folder": "07_claude-sonnet-5-5",
+  "model": "claude-sonnet-5-5",
+  "displayName": "claude-sonnet-5-5",
+  "provider": "claudeAgent",
+  "createdAt": "2026-12-18T17:20:53.382Z",
+  "runCount": 1,
+  "itemCount": 8,
+  "workSeconds": 91.47,
+  "workDurationFormatted": "1m 31.5s",
+  "wallSeconds": 91.53,
+  "wallDurationFormatted": "1m 31.5s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 199859,
+    "uncachedInputTokens": 6,
+    "cachedInputTokens": 156140,
+    "cacheCreationTokens": 43713,
+    "outputTokens": 13817,
+    "reasoningTokens": 4367,
+    "totalTokens": 213676,
+    "contextUsage": null
+  },
+  "cost": {
+    "billingType": "paid_api_or_sub",
+    "actualCostUsd": 0.263078,
+    "apiEquivalentCostUsd": 0.263078,
+    "breakdownUsd": {
+      "uncachedInput": 1.2e-05,
+      "cachedInput": 0.015614,
+      "cacheCreation": 0.109283,
+      "output": 0.13817
+    },
+    "ratesPerMillionUsd": {
+      "input": 2.0,
+      "output": 10.0,
+      "cacheRead": 0.1,
+      "cacheCreate": 2.5
+    },
+    "rateSource": "LiteLLM pricing (claude-sonnet-5-5)"
+  },
+  "outputHtml": {
+    "filename": "benders.html",
+    "relativePath": "runs/07_claude-sonnet-5-5/benders.html",
+    "bytes": 15737,
+    "lines": 360
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T17:20:53.382Z",
+      "startedAt": "2026-12-18T17:20:53.443Z",
+      "completedAt": "2026-12-18T17:22:24.908Z",
+      "workSeconds": 91.47,
+      "wallSeconds": 91.53
+    }
+  ]
+}

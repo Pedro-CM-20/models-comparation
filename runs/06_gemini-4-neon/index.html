@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elemental Benders — Arena Simulation</title>
+<style>
+  :root {
+    --bg: #0c1017;
+    --panel: #141a24;
+    --panel-border: #232d3f;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --fire: #ff5722;
+    --water: #29b6f6;
+    --earth: #8bc34a;
+    --air: #e0f7fa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #1f2937;
+    color: var(--muted);
+    border: 1px solid var(--panel-border);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    background: #1b2433;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+
+  button:hover, select:hover {
+    background: #243044;
+    border-color: #394b66;
+  }
+
+  button:active { transform: translateY(1px); }
+
+  button.active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+
+  button.fire { border-color: rgba(255, 87, 34, 0.5); color: #ff8a65; }
+  button.water { border-color: rgba(41, 182, 246, 0.5); color: #4fc3f7; }
+  button.earth { border-color: rgba(139, 195, 74, 0.5); color: #aed581; }
+  button.air { border-color: rgba(224, 247, 250, 0.5); color: #e0f7fa; }
+
+  main {
+    height: 560px;
+    display: flex;
+    min-height: 0;
+  }
+
+  .arena-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #141c28 0%, #0b0f15 100%);
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  .hud-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    background: rgba(12, 16, 23, 0.82);
+    border: 1px solid var(--panel-border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+
+  .hud-hint strong { color: var(--text); }
+
+  .banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 36, 0.9);
+    border: 1px solid #334155;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+
+  .banner.show { opacity: 1; }
+
+  aside {
+    width: 220px;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .roster {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card {
+    background: #101620;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .card:hover { background: #161f2e; }
+  .card.controlled { border-color: #facc15; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35); }
+  .card.dead { opacity: 0.45; }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .el-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  .hp-bar {
+    height: 6px;
+    background: #1f2937;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+
+  .hp-fill {
+    height: 100%;
+    transition: width 0.12s linear;
+  }
+
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .spawn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .log {
+    flex: 1;
+    min-height: 120px;
+    background: #0d121b;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .log-entry { line-height: 1.35; }
+  .log-entry strong { color: var(--text); }
+
+  @media (max-width: 620px) {
+    aside { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Elemental Benders</h1>
+    <span class="badge" id="modeBadge">Simulation</span>
+  </div>
+  <div class="controls">
+    <select id="battleMode" title="Battle Mode">
+      <option value="ffa">Free-For-All</option>
+      <option value="teams">2v2 Teams (Fire+Earth vs Water+Air)</option>
+      <option value="chaos">Chaos (8 Benders)</option>
+    </select>
+    <button id="btnPause">Pause</button>
+    <button id="btnSpeed">Speed: 1x</button>
+    <button id="btnControl">Take Control</button>
+    <button id="btnReset">Reset Arena</button>
+  </div>
+</header>
+
+<main>
+  <div class="arena-wrap">
+    <canvas id="arena"></canvas>
+    <div class="banner" id="banner"></div>
+    <div class="hud-hint" id="hudHint">
+      <strong>Spectator Mode:</strong> Click any bender (or roster card) to take control, or spawn more benders on the right.
+    </div>
+  </div>
+
+  <aside>
+    <div>
+      <div class="section-title">Combatants (Click to Control)</div>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div>
+      <div class="section-title">Spawn Bender</div>
+      <div class="spawn-grid">
+        <button class="fire" onclick="spawnBender('fire')">+ Fire</button>
+        <button class="water" onclick="spawnBender('water')">+ Water</button>
+        <button class="earth" onclick="spawnBender('earth')">+ Earth</button>
+        <button class="air" onclick="spawnBender('air')">+ Air</button>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="section-title">Battle Log</div>
+      <div class="log" id="battleLog"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const rosterEl = document.getElementById('roster');
+  const logEl = document.getElementById('battleLog');
+  const bannerEl = document.getElementById('banner');
+  const hudHintEl = document.getElementById('hudHint');
+  const modeBadgeEl = document.getElementById('modeBadge');
+  const battleModeEl = document.getElementById('battleMode');
+  const btnPause = document.getElementById('btnPause');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnControl = document.getElementById('btnControl');
+  const btnReset = document.getElementById('btnReset');
+
+  const ELEMENTS = {
+    fire: {
+      name: 'Fire',
+      color: '#ff5722',
+      glow: '#ff9800',
+      hp: 105,
+      speed: 175,
+      range: 340,
+      atkCd: 0.48,
+      specCd: 3.4,
+      specName: 'Flame Nova',
+      team: 1
+    },
+    water: {
+      name: 'Water',
+      color: '#29b6f6',
+      glow: '#81d4fa',
+      hp: 110,
+      speed: 168,
+      range: 370,
+      atkCd: 0.55,
+      specCd: 4.0,
+      specName: 'Healing Tide',
+      team: 2
+    },
+    earth: {
+      name: 'Earth',
+      color: '#8bc34a',
+      glow: '#c5e1a5',
+      hp: 145,
+      speed: 132,
+      range: 310,
+      atkCd: 0.85,
+      specCd: 4.2,
+      specName: 'Stone Wall',
+      team: 1
+    },
+    air: {
+      name: 'Air',
+      color: '#d8f3ff',
+      glow: '#ffffff',
+      hp: 95,
+      speed: 225,
+      range: 360,
+      atkCd: 0.42,
+      specCd: 3.0,
+      specName: 'Cyclone Gust',
+      team: 2
+    }
+  };
+
+  let W = 900, H = 600;
+  let benders = [];
+  let projectiles = [];
+  let particles = [];
+  let pillars = [];
+  let floatTexts = [];
+  let rings = [];
+
+  let paused = false;
+  let speedScale = 1;
+  let controlledId = null;
+  let nextId = 1;
+  let roundOverTimer = 0;
+  let bannerTimer = 0;
+
+  const keys = {};
+  const mouse = { x: 450, y: 300, down: false, rightDown: false };
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(400, Math.floor(rect.width));
+    H = Math.max(300, Math.floor(rect.height));
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function rand(min, max) { return min + Math.random() * (max - min); }
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function dist(ax, ay, bx, by) { return Math.hypot(bx - ax, by - ay); }
+
+  function addLog(html) {
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    div.innerHTML = html;
+    logEl.prepend(div);
+    while (logEl.children.length > 35) logEl.lastChild.remove();
+  }
+
+  function showBanner(text, duration = 2.6) {
+    bannerEl.textContent = text;
+    bannerEl.classList.add('show');
+    bannerTimer = duration;
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 120, size = 3.5, life = 0.45) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rand(speed * 0.25, speed);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        color,
+        size: rand(size * 0.5, size * 1.3),
+        life: rand(life * 0.6, life),
+        maxLife: life
+      });
+    }
+  }
+
+  function spawnRing(x, y, maxR, color, lineWidth = 3, life = 0.35) {
+    rings.push({ x, y, r: 8, maxR, color, lineWidth, life, maxLife: life });
+  }
+
+  function addFloatText(x, y, text, color) {
+    floatTexts.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+  }
+
+  function createBender(element, x, y, indexLabel) {
+    const cfg = ELEMENTS[element];
+    const teamMode = battleModeEl.value === 'teams';
+    const id = nextId++;
+    return {
+      id,
+      name: `${cfg.name} ${indexLabel}`,
+      element,
+      team: teamMode ? cfg.team : id,
+      x: clamp(x, 60, W - 60),
+      y: clamp(y, 60, H - 60),
+      vx: 0,
+      vy: 0,
+      radius: element === 'earth' ? 20 : 17,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      alive: true,
+      angle: rand(0, Math.PI * 2),
+      atkTimer: rand(0.1, 0.5),
+      specTimer: rand(0.8, 1.8),
+      dashTimer: 0,
+      hitFlash: 0,
+      burnTimer: 0,
+      slowTimer: 0,
+      kills: 0,
+      damageDealt: 0,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      strafeSwap: rand(1.2, 2.8)
+    };
+  }
+
+  function spawnBender(element) {
+    const count = benders.filter(b => b.element === element).length + 1;
+    const b = createBender(element, rand(90, W - 90), rand(90, H - 90), count);
+    benders.push(b);
+    spawnRing(b.x, b.y, 46, ELEMENTS[element].color, 3, 0.4);
+    spawnParticles(b.x, b.y, ELEMENTS[element].glow, 16, 150, 4, 0.5);
+    addLog(`<strong>${b.name}</strong> entered the arena.`);
+    renderRoster();
+  }
+  window.spawnBender = spawnBender;
+
+  function initArena() {
+    benders = [];
+    projectiles = [];
+    particles = [];
+    pillars = [];
+    floatTexts = [];
+    rings = [];
+    controlledId = null;
+    roundOverTimer = 0;
+    nextId = 1;
+    logEl.innerHTML = '';
+
+    const mode = battleModeEl.value;
+    const cx = W / 2, cy = H / 2;
+    const rad = Math.min(W, H) * 0.34;
+    const list = mode === 'chaos'
+      ? ['fire', 'water', 'earth', 'air', 'fire', 'water', 'earth', 'air']
+      : ['fire', 'water', 'earth', 'air'];
+
+    const counts = { fire: 0, water: 0, earth: 0, air: 0 };
+    list.forEach((el, i) => {
+      counts[el]++;
+      const a = (i / list.length) * Math.PI * 2 - Math.PI / 4;
+      const b = createBender(el, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, counts[el]);
+      benders.push(b);
+    });
+
+    // Place 4 neutral stone obstacles at cardinal positions for tactical cover
+    const offX = Math.min(W, H) * 0.21;
+    [
+      [cx, cy - offX],
+      [cx, cy + offX],
+      [cx - offX, cy],
+      [cx + offX, cy]
+    ].forEach(([px, py]) => {
+      pillars.push({ x: px, y: py, r: 20, hp: 999, permanent: true, life: 999 });
+    });
+
+    updateControlUI();
+    renderRoster();
+    showBanner(mode === 'teams' ? '2v2 Teams: Fire & Earth vs Water & Air!' : 'Elemental Clash Begins!', 2.2);
+    addLog('Arena reset. Let the bending begin!');
+  }
+
+  function isEnemy(a, b) {
+    if (!a || !b || a.id === b.id || !b.alive) return false;
+    return a.team !== b.team;
+  }
+
+  function firePrimary(b, angle) {
+    const cfg = ELEMENTS[b.element];
+    b.atkTimer = cfg.atkCd;
+    const speed = b.element === 'air' ? 540 : b.element === 'fire' ? 470 : b.element === 'water' ? 430 : 340;
+    const dmg = b.element === 'earth' ? 20 : b.element === 'fire' ? 13 : b.element === 'water' ? 12 : 10;
+    const radius = b.element === 'earth' ? 11 : b.element === 'fire' ? 8 : 7;
+
+    projectiles.push({
+      ownerId: b.id,
+      team: b.team,
+      element: b.element,
+      x: b.x + Math.cos(angle) * (b.radius + 8),
+      y: b.y + Math.sin(angle) * (b.radius + 8),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius,
+      dmg,
+      life: 1.5
+    });
+
+    // Recoil & muzzle particles
+    b.vx -= Math.cos(angle) * 28;
+    b.vy -= Math.sin(angle) * 28;
+    spawnParticles(
+      b.x + Math.cos(angle) * b.radius,
+      b.y + Math.sin(angle) * b.radius,
+      cfg.glow, 5, 90, 3, 0.25
+    );
+  }
+
+  function castSpecial(b, aimAngle) {
+    const cfg = ELEMENTS[b.element];
+    b.specTimer = cfg.specCd;
+
+    if (b.element === 'fire') {
+      // Flame Nova: burst of 8 fireballs + dash forward
+      for (let i = 0; i < 8; i++) {
+        const a = aimAngle + (i / 8) * Math.PI * 2;
+        projectiles.push({
+          ownerId: b.id, team: b.team, element: 'fire',
+          x: b.x + Math.cos(a) * 20, y: b.y + Math.sin(a) * 20,
+          vx: Math.cos(a) * 390, vy: Math.sin(a) * 390,
+          radius: 7, dmg: 11, life: 0.75
+        });
+      }
+      spawnRing(b.x, b.y, 90, '#ff7043', 4, 0.35);
+      addFloatText(b.x, b.y - 24, 'Flame Nova!', '#ff8a65');
+    } else if (b.element === 'water') {
+      // Healing Tide: heal self + allies nearby & shoot 3 ice shards
+      const heal = 22;
+      b.hp = Math.min(b.maxHp, b.hp + heal);
+      b.burnTimer = 0;
+      addFloatText(b.x, b.y - 24, `+${heal} HP`, '#4fc3f7');
+      spawnRing(b.x, b.y, 85, '#29b6f6', 3, 0.45);
+      for (let k = -1; k <= 1; k++) {
+        const a = aimAngle + k * 0.22;
+        projectiles.push({
+          ownerId: b.id, team: b.team, element: 'water',
+          x: b.x + Math.cos(a) * 20, y: b.y + Math.sin(a) * 20,
+          vx: Math.cos(a) * 480, vy: Math.sin(a) * 480,
+          radius: 7, dmg: 11, life: 1.1
+        });
+      }
+    } else if (b.element === 'earth') {
+      // Stone Wall: raise a temporary rock pillar in front + seismic shockwave
+      const px = clamp(b.x + Math.cos(aimAngle) * 58, 40, W - 40);
+      const py = clamp(b.y + Math.sin(aimAngle) * 58, 40, H - 40);
+      pillars.push({ x: px, y: py, r: 22, hp: 55, permanent: false, life: 7.5 });
+      spawnParticles(px, py, '#a1887f', 14, 110, 4.5, 0.45);
+      spawnRing(b.x, b.y, 110, '#8bc34a', 4, 0.35);
+      // Knockback nearby enemies
+      benders.forEach(other => {
+        if (!isEnemy(b, other)) return;
+        const d = dist(b.x, b.y, other.x, other.y);
+        if (d < 120) {
+          const ang = Math.atan2(other.y - b.y, other.x - b.x);
+          other.vx += Math.cos(ang) * 320;
+          other.vy += Math.sin(ang) * 320;
+          damageBender(other, 12, b, 'Seismic Slam');
+        }
+      });
+      addFloatText(b.x, b.y - 24, 'Stone Wall!', '#aed581');
+    } else if (b.element === 'air') {
+      // Cyclone Gust: deflect nearby enemy projectiles & shove enemies away
+      spawnRing(b.x, b.y, 145, '#e0f7fa', 4, 0.35);
+      spawnParticles(b.x, b.y, '#ffffff', 20, 220, 3, 0.4);
+      projectiles.forEach(p => {
+        if (p.team === b.team) return;
+        if (dist(b.x, b.y, p.x, p.y) < 150) {
+          const ang = Math.atan2(p.y - b.y, p.x - b.x);
+          const sp = Math.hypot(p.vx, p.vy) * 1.15;
+          p.vx = Math.cos(ang) * sp;
+          p.vy = Math.sin(ang) * sp;
+          p.team = b.team;
+          p.ownerId = b.id;
+        }
+      });
+      benders.forEach(other => {
+        if (!isEnemy(b, other)) return;
+        const d = dist(b.x, b.y, other.x, other.y);
+        if (d < 150) {
+          const ang = Math.atan2(other.y - b.y, other.x - b.x);
+          other.vx += Math.cos(ang) * 420;
+          other.vy += Math.sin(ang) * 420;
+          damageBender(other, 8, b, 'Cyclone');
+        }
+      });
+      addFloatText(b.x, b.y - 24, 'Cyclone!', '#e0f7fa');
+    }
+  }
+
+  function damageBender(target, amount, attacker, label) {
+    if (!target.alive) return;
+    target.hp -= amount;
+    target.hitFlash = 0.14;
+    if (attacker) attacker.damageDealt += amount;
+    addFloatText(target.x + rand(-8, 8), target.y - 18, `-${Math.round(amount)}`, '#ff5252');
+
+    if (target.hp <= 0) {
+      target.hp = 0;
+      target.alive = false;
+      spawnRing(target.x, target.y, 65, ELEMENTS[target.element].color, 4, 0.5);
+      spawnParticles(target.x, target.y, ELEMENTS[target.element].glow, 28, 220, 5, 0.7);
+      if (attacker) {
+        attacker.kills++;
+        addLog(`<strong>${attacker.name}</strong> defeated <strong>${target.name}</strong>${label ? ` (${label})` : ''}!`);
+      } else {
+        addLog(`<strong>${target.name}</strong> fell in battle.`);
+      }
+      if (controlledId === target.id) {
+        controlledId = null;
+        updateControlUI();
+      }
+      checkWinner();
+      renderRoster();
+    }
+  }
+
+  function checkWinner() {
+    const alive = benders.filter(b => b.alive);
+    const teamsAlive = new Set(alive.map(b => b.team));
+    if (alive.length > 0 && teamsAlive.size === 1 && roundOverTimer <= 0) {
+      roundOverTimer = 3.2;
+      if (battleModeEl.value === 'teams') {
+        const teamName = alive[0].team === 1 ? 'Fire & Earth' : 'Water & Air';
+        showBanner(`Team ${teamName} Wins!`, 3.2);
+        addLog(`<strong>Victory:</strong> Team ${teamName} wins the round!`);
+      } else {
+        showBanner(`${alive[0].name} Wins!`, 3.2);
+        addLog(`<strong>Victory:</strong> ${alive[0].name} is the last bender standing!`);
+      }
+    }
+  }
+
+  function updateAI(b, dt) {
+    const cfg = ELEMENTS[b.element];
+    const enemies = benders.filter(other => isEnemy(b, other));
+    if (enemies.length === 0) return;
+
+    // Pick nearest enemy
+    let target = enemies[0];
+    let bestD = dist(b.x, b.y, target.x, target.y);
+    for (let i = 1; i < enemies.length; i++) {
+      const d = dist(b.x, b.y, enemies[i].x, enemies[i].y);
+      if (d < bestD) { bestD = d; target = enemies[i]; }
+    }
+
+    const angleToTarget = Math.atan2(target.y - b.y, target.x - b.x);
+    b.angle = angleToTarget;
+
+    b.strafeSwap -= dt;
+    if (b.strafeSwap <= 0) {
+      b.strafeDir *= -1;
+      b.strafeSwap = rand(1.0, 2.4);
+    }
+
+    let moveX = 0, moveY = 0;
+    const desiredDist = cfg.range * 0.62;
+
+    if (bestD > desiredDist + 35) {
+      moveX += Math.cos(angleToTarget);
+      moveY += Math.sin(angleToTarget);
+    } else if (bestD < desiredDist - 45) {
+      moveX -= Math.cos(angleToTarget);
+      moveY -= Math.sin(angleToTarget);
+    }
+
+    // Strafe perpendicular
+    moveX += Math.cos(angleToTarget + Math.PI / 2) * b.strafeDir * 0.85;
+    moveY += Math.sin(angleToTarget + Math.PI / 2) * b.strafeDir * 0.85;
+
+    // Dodge incoming enemy projectiles
+    for (const p of projectiles) {
+      if (p.team === b.team) continue;
+      const d = dist(b.x, b.y, p.x, p.y);
+      if (d < 130) {
+        const perp = Math.atan2(p.vy, p.vx) + Math.PI / 2;
+        const side = ((b.x - p.x) * Math.cos(perp) + (b.y - p.y) * Math.sin(perp)) >= 0 ? 1 : -1;
+        moveX += Math.cos(perp) * side * 1.9;
+        moveY += Math.sin(perp) * side * 1.9;
+      }
+    }
+
+    // Avoid arena edges
+    const margin = 75;
+    if (b.x < margin) moveX += 1.4;
+    if (b.x > W - margin) moveX -= 1.4;
+    if (b.y < margin) moveY += 1.4;
+    if (b.y > H - margin) moveY -= 1.4;
+
+    const len = Math.hypot(moveX, moveY) || 1;
+    const speed = cfg.speed * (b.slowTimer > 0 ? 0.58 : 1);
+    b.vx += (moveX / len) * speed * 4.5 * dt;
+    b.vy += (moveY / len) * speed * 4.5 * dt;
+
+    // Lead shots slightly
+    const lead = bestD / 460;
+    const aimX = target.x + target.vx * lead * 0.45;
+    const aimY = target.y + target.vy * lead * 0.45;
+    const aimAngle = Math.atan2(aimY - b.y, aimX - b.x) + rand(-0.07, 0.07);
+
+    if (b.atkTimer <= 0 && bestD < cfg.range * 1.35) {
+      firePrimary(b, aimAngle);
+    }
+
+    if (b.specTimer <= 0) {
+      const shouldSpecial =
+        (b.element === 'water' && b.hp < b.maxHp * 0.78) ||
+        (b.element === 'fire' && bestD < 240) ||
+        (b.element === 'earth' && bestD < 260) ||
+        (b.element === 'air' && bestD < 170);
+      if (shouldSpecial) castSpecial(b, aimAngle);
+    }
+  }
+
+  function updatePlayer(b, dt) {
+    const cfg = ELEMENTS[b.element];
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my);
+      const speed = cfg.speed * 1.08 * (b.slowTimer > 0 ? 0.6 : 1);
+      b.vx += (mx / len) * speed * 6 * dt;
+      b.vy += (my / len) * speed * 6 * dt;
+    }
+
+    b.angle = Math.atan2(mouse.y - b.y, mouse.x - b.x);
+
+    if (mouse.down && b.atkTimer <= 0) {
+      firePrimary(b, b.angle);
+    }
+    if ((mouse.rightDown || keys['Space']) && b.specTimer <= 0) {
+      castSpecial(b, b.angle);
+    }
+    if ((keys['ShiftLeft'] || keys['ShiftRight']) && b.dashTimer <= 0) {
+      b.dashTimer = 1.6;
+      const dashAng = (mx || my) ? Math.atan2(my, mx) : b.angle;
+      b.vx += Math.cos(dashAng) * 460;
+      b.vy += Math.sin(dashAng) * 460;
+      spawnParticles(b.x, b.y, cfg.glow, 12, 130, 3.5, 0.35);
+    }
+  }
+
+  function step(rawDt) {
+    if (paused) return;
+    const dt = Math.min(rawDt, 0.05) * speedScale;
+
+    if (bannerTimer > 0) {
+      bannerTimer -= rawDt;
+      if (bannerTimer <= 0) bannerEl.classList.remove('show');
+    }
+
+    if (roundOverTimer > 0) {
+      roundOverTimer -= rawDt;
+      if (roundOverTimer <= 0) {
+        initArena();
+        return;
+      }
+    }
+
+    // Update benders
+    for (const b of benders) {
+      if (!b.alive) continue;
+      b.atkTimer = Math.max(0, b.atkTimer - dt);
+      b.specTimer = Math.max(0, b.specTimer - dt);
+      b.dashTimer = Math.max(0, b.dashTimer - dt);
+      b.hitFlash = Math.max(0, b.hitFlash - dt);
+      b.slowTimer = Math.max(0, b.slowTimer - dt);
+
+      if (b.burnTimer > 0) {
+        b.burnTimer -= dt;
+        b.hp -= 6 * dt;
+        if (Math.random() < 0.35) spawnParticles(b.x, b.y, '#ff7043', 1, 50, 2.5, 0.25);
+        if (b.hp <= 0) damageBender(b, 1, null, 'Burn');
+      }
+
+      if (b.id === controlledId) updatePlayer(b, dt);
+      else updateAI(b, dt);
+
+      // Apply velocity & damping
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const drag = Math.pow(0.015, dt);
+      b.vx *= drag;
+      b.vy *= drag;
+
+      // Arena bounds
+      if (b.x < b.radius + 10) { b.x = b.radius + 10; b.vx = Math.abs(b.vx) * 0.5; }
+      if (b.x > W - b.radius - 10) { b.x = W - b.radius - 10; b.vx = -Math.abs(b.vx) * 0.5; }
+      if (b.y < b.radius + 10) { b.y = b.radius + 10; b.vy = Math.abs(b.vy) * 0.5; }
+      if (b.y > H - b.radius - 10) { b.y = H - b.radius - 10; b.vy = -Math.abs(b.vy) * 0.5; }
+
+      // Collide with pillars
+      for (const pil of pillars) {
+        const d = dist(b.x, b.y, pil.x, pil.y);
+        const minD = b.radius + pil.r;
+        if (d < minD && d > 0.01) {
+          const nx = (b.x - pil.x) / d;
+          const ny = (b.y - pil.y) / d;
+          b.x = pil.x + nx * minD;
+          b.y = pil.y + ny * minD;
+        }
+      }
+    }
+
+    // Bender-to-bender separation
+    for (let i = 0; i < benders.length; i++) {
+      const a = benders[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < benders.length; j++) {
+        const b = benders[j];
+        if (!b.alive) continue;
+        const d = dist(a.x, a.y, b.x, b.y);
+        const minD = a.radius + b.radius + 2;
+        if (d < minD && d > 0.01) {
+          const nx = (b.x - a.x) / d;
+          const ny = (b.y - a.y) / d;
+          const push = (minD - d) * 0.5;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+        }
+      }
+    }
+
+    // Update temporary pillars
+    for (let i = pillars.length - 1; i >= 0; i--) {
+      const pil = pillars[i];
+      if (!pil.permanent) {
+        pil.life -= dt;
+        if (pil.life <= 0 || pil.hp <= 0) {
+          spawnParticles(pil.x, pil.y, '#8d6e63', 14, 120, 4, 0.45);
+          pillars.splice(i, 1);
+        }
+      }
+    }
+
+    // Update projectiles & elemental clashes
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      // Trail
+      if (Math.random() < 0.65) {
+        particles.push({
+          x: p.x + rand(-2, 2), y: p.y + rand(-2, 2),
+          vx: -p.vx * 0.08, vy: -p.vy * 0.08,
+          color: ELEMENTS[p.element].glow,
+          size: p.radius * 0.55,
+          life: 0.18, maxLife: 0.18
+        });
+      }
+
+      if (p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Hit pillars
+      let destroyed = false;
+      for (const pil of pillars) {
+        if (dist(p.x, p.y, pil.x, pil.y) < p.radius + pil.r) {
+          if (!pil.permanent) pil.hp -= p.dmg;
+          spawnParticles(p.x, p.y, ELEMENTS[p.element].color, 7, 100, 3, 0.3);
+          destroyed = true;
+          break;
+        }
+      }
+      if (destroyed) { projectiles.splice(i, 1); continue; }
+
+      // Elemental projectile clash (Fire vs Water = Steam!)
+      for (let j = i - 1; j >= 0; j--) {
+        const q = projectiles[j];
+        if (p.team === q.team) continue;
+        if (dist(p.x, p.y, q.x, q.y) < p.radius + q.radius + 3) {
+          const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+          const isSteam = (p.element === 'fire' && q.element === 'water') || (p.element === 'water' && q.element === 'fire');
+          spawnParticles(mx, my, isSteam ? '#eceff1' : '#fff59d', 12, 130, isSteam ? 5 : 3.5, 0.45);
+          spawnRing(mx, my, 28, isSteam ? '#cfd8dc' : '#fff', 2, 0.25);
+          projectiles.splice(i, 1);
+          projectiles.splice(j, 1);
+          i--;
+          destroyed = true;
+          break;
+        }
+      }
+      if (destroyed) continue;
+
+      // Hit benders
+      for (const b of benders) {
+        if (!b.alive || b.team === p.team) continue;
+        if (dist(p.x, p.y, b.x, b.y) < p.radius + b.radius) {
+          const attacker = benders.find(x => x.id === p.ownerId);
+          const ang = Math.atan2(p.vy, p.vx);
+          const kb = p.element === 'earth' ? 270 : p.element === 'air' ? 210 : 120;
+          b.vx += Math.cos(ang) * kb;
+          b.vy += Math.sin(ang) * kb;
+
+          if (p.element === 'fire') b.burnTimer = 2.0;
+          if (p.element === 'water') { b.slowTimer = 1.6; b.burnTimer = 0; }
+
+          spawnParticles(p.x, p.y, ELEMENTS[p.element].color, 10, 140, 3.5, 0.35);
+          damageBender(b, p.dmg, attacker);
+          projectiles.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update rings
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.life -= dt;
+      const t = 1 - r.life / r.maxLife;
+      r.r = 8 + (r.maxR - 8) * t;
+      if (r.life <= 0) rings.splice(i, 1);
+    }
+
+    // Update floating text
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= 36 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle stone grid floor
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 1;
+    const stepSize = 48;
+    ctx.beginPath();
+    for (let x = stepSize; x < W; x += stepSize) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = stepSize; y < H; y += stepSize) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    // Center arena ring
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Expanding rings
+    for (const r of rings) {
+      ctx.save();
+      ctx.globalAlpha = clamp(r.life / r.maxLife, 0, 1);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.lineWidth;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Stone pillars
+    for (const pil of pillars) {
+      ctx.save();
+      ctx.fillStyle = pil.permanent ? '#2b3442' : '#4e5d42';
+      ctx.strokeStyle = pil.permanent ? '#475569' : '#8bc34a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(pil.x, pil.y, pil.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Projectiles
+    for (const p of projectiles) {
+      const cfg = ELEMENTS[p.element];
+      ctx.save();
+      ctx.shadowColor = cfg.glow;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = cfg.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Benders
+    for (const b of benders) {
+      if (!b.alive) continue;
+      const cfg = ELEMENTS[b.element];
+      ctx.save();
+
+      // Player highlight ring
+      if (b.id === controlledId) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Status aura
+      if (b.burnTimer > 0) {
+        ctx.strokeStyle = 'rgba(255, 87, 34, 0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (b.slowTimer > 0) {
+        ctx.strokeStyle = 'rgba(41, 182, 246, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Body
+      ctx.shadowColor = cfg.glow;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : cfg.color;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner core
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(12, 16, 23, 0.45)';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Direction pointer
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(
+        b.x + Math.cos(b.angle) * (b.radius * 0.72),
+        b.y + Math.sin(b.angle) * (b.radius * 0.72),
+        3.5, 0, Math.PI * 2
+      );
+      ctx.fill();
+
+      // Health bar above head
+      const bw = 38, bh = 5;
+      const bx = b.x - bw / 2, by = b.y - b.radius - 14;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = cfg.color;
+      ctx.fillRect(bx, by, bw * clamp(b.hp / b.maxHp, 0, 1), bh);
+
+      // Name label
+      ctx.fillStyle = 'rgba(230, 237, 243, 0.85)';
+      ctx.font = '600 10.5px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.name, b.x, by - 4);
+
+      ctx.restore();
+    }
+
+    // Floating combat text
+    for (const ft of floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
+      ctx.fillStyle = ft.color;
+      ctx.font = '700 12px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  function renderRoster() {
+    rosterEl.innerHTML = '';
+    for (const b of benders) {
+      const cfg = ELEMENTS[b.element];
+      const pct = Math.round(clamp(b.hp / b.maxHp, 0, 1) * 100);
+      const card = document.createElement('div');
+      card.className = `card${b.id === controlledId ? ' controlled' : ''}${b.alive ? '' : ' dead'}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <span><span class="el-dot" style="background:${cfg.color}"></span>${b.name}</span>
+          <span>${Math.ceil(b.hp)}/${b.maxHp}</span>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" style="width:${pct}%;background:${cfg.color}"></div></div>
+        <div class="card-meta">
+          <span>${b.id === controlledId ? 'YOU' : 'AI'} · ${cfg.specName}</span>
+          <span>KO: ${b.kills}</span>
+        </div>
+      `;
+      card.onclick = () => {
+        if (!b.alive) return;
+        controlledId = (controlledId === b.id) ? null : b.id;
+        updateControlUI();
+        renderRoster();
+      };
+      rosterEl.appendChild(card);
+    }
+  }
+
+  function updateControlUI() {
+    const active = benders.find(b => b.id === controlledId && b.alive);
+    if (active) {
+      btnControl.classList.add('active');
+      btnControl.textContent = `Release (${active.name})`;
+      modeBadgeEl.textContent = `Playing: ${active.name}`;
+      hudHintEl.innerHTML = `<strong>${active.name}:</strong> WASD move · Left Click attack · Right Click / Space for <strong>${ELEMENTS[active.element].specName}</strong> · Shift dash`;
+    } else {
+      controlledId = null;
+      btnControl.classList.remove('active');
+      btnControl.textContent = 'Take Control';
+      modeBadgeEl.textContent = 'Simulation';
+      hudHintEl.innerHTML = '<strong>Spectator Mode:</strong> Click any bender (or roster card) to take control, or spawn more benders on the right.';
+    }
+  }
+
+  // Input listeners
+  window.addEventListener('keydown', e => { keys[e.code] = true; });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+  });
+
+  canvas.addEventListener('mousedown', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+
+    if (e.button === 0) {
+      // If not controlling anyone, clicking a bender selects them
+      if (!controlledId) {
+        const clicked = benders.find(b => b.alive && dist(b.x, b.y, mouse.x, mouse.y) <= b.radius + 10);
+        if (clicked) {
+          controlledId = clicked.id;
+          updateControlUI();
+          renderRoster();
+          return;
+        }
+      }
+      mouse.down = true;
+    } else if (e.button === 2) {
+      mouse.rightDown = true;
+    }
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (e.button === 0) mouse.down = false;
+    if (e.button === 2) mouse.rightDown = false;
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Toolbar controls
+  btnPause.onclick = () => {
+    paused = !paused;
+    btnPause.textContent = paused ? 'Resume' : 'Pause';
+    btnPause.classList.toggle('active', paused);
+  };
+
+  const speeds = [1, 1.5, 2, 0.5];
+  let speedIdx = 0;
+  btnSpeed.onclick = () => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    speedScale = speeds[speedIdx];
+    btnSpeed.textContent = `Speed: ${speedScale}x`;
+  };
+
+  btnControl.onclick = () => {
+    if (controlledId) {
+      controlledId = null;
+    } else {
+      const first = benders.find(b => b.alive);
+      if (first) controlledId = first.id;
+    }
+    updateControlUI();
+    renderRoster();
+  };
+
+  btnReset.onclick = initArena;
+  battleModeEl.onchange = initArena;
+
+  // Main loop
+  let last = performance.now();
+  let uiTick = 0;
+  function loop(now) {
+    const dt = (now - last) / 1000;
+    last = now;
+    step(dt);
+    draw();
+    uiTick += dt;
+    if (uiTick > 0.25) {
+      uiTick = 0;
+      renderRoster();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  initArena();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elemental Benders Arena</title>
+<style>
+  :root{
+    --bg:#0e1016; --panel:#171a23; --line:#262b38; --text:#e7e9ee; --muted:#8a90a2;
+    --fire:#ff6a2b; --water:#3aa7ff; --earth:#b58a4e; --air:#cfeeea;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px;min-height:100vh}
+  h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.2px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:900px;width:100%}
+  button,select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;
+    padding:7px 12px;font:inherit;cursor:pointer}
+  button:hover,select:hover{border-color:#3a4256}
+  label{color:var(--muted);display:flex;gap:6px;align-items:center}
+  canvas{width:100%;max-width:900px;height:auto;aspect-ratio:900/520;border:1px solid var(--line);
+    border-radius:8px;background:#12141c;touch-action:none}
+  .wins{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .wins span{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .wins i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .wins b{color:var(--text);font-variant-numeric:tabular-nums}
+  .help{color:var(--muted);max-width:900px;text-align:center;font-size:13px}
+  kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<h1>Elemental Benders Arena</h1>
+
+<div class="bar">
+  <button id="restart">Restart</button>
+  <button id="pause">Pause</button>
+  <label>Speed
+    <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option></select>
+  </label>
+  <label>Control
+    <select id="control">
+      <option value="">Nobody (watch)</option>
+      <option value="fire">Fire</option>
+      <option value="water">Water</option>
+      <option value="earth">Earth</option>
+      <option value="air">Air</option>
+    </select>
+  </label>
+</div>
+
+<canvas id="c" width="900" height="520"></canvas>
+
+<div class="wins" id="wins"></div>
+<div class="help">
+  Water beats Fire, Fire beats Air, Air beats Earth, Earth beats Water (×1.5 damage, and the winning bolt overpowers the losing one).<br>
+  To play: pick an element under <b>Control</b>, then <kbd>WASD</kbd>/arrows to move, mouse to aim, click or <kbd>Space</kbd> to attack, <kbd>Shift</kbd> to dash.
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, PAD = 24;
+
+  const EL = {
+    fire:  {name:'Fire',  color:'#ff6a2b', hp:100, spd:130, pspd:430, dmg:11, cd:.65, r:8,  knock:90,  pref:230, range:560},
+    water: {name:'Water', color:'#3aa7ff', hp:100, spd:120, pspd:300, dmg:9,  cd:.85, r:10, knock:130, pref:260, range:560},
+    earth: {name:'Earth', color:'#b58a4e', hp:135, spd:85,  pspd:220, dmg:20, cd:1.5, r:15, knock:280, pref:290, range:600},
+    air:   {name:'Air',   color:'#cfeeea', hp:90,  spd:165, pspd:520, dmg:6,  cd:.42, r:7,  knock:230, pref:190, range:480},
+  };
+  const BEATS = {water:'fire', fire:'air', air:'earth', earth:'water'};
+  const SPAWNS = {fire:[150,130], water:[750,130], earth:[150,390], air:[750,390]};
+
+  let fighters, projs, parts, texts, over, overT, winner, paused = false, speed = 1, control = '';
+  const wins = {fire:0, water:0, earth:0, air:0};
+
+  const keys = {}; const mouse = {x:W/2, y:H/2, down:false};
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+  function reset(){
+    fighters = Object.keys(EL).map(k => ({
+      el:k, x:SPAWNS[k][0], y:SPAWNS[k][1], vx:0, vy:0, face:0,
+      hp:EL[k].hp, max:EL[k].hp, cd:rnd(.3,1), dashCd:0, flash:0, alive:true,
+      strafe:Math.random()<.5?1:-1, strafeT:rnd(.5,2)
+    }));
+    projs = []; parts = []; texts = []; over = false; overT = 0; winner = null;
+  }
+
+  function burst(x,y,color,n,sp=120,life=.5,size=3){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, s = rnd(.2,1)*sp;
+      parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:life*rnd(.6,1),max:life,color,size:size*rnd(.6,1.2)});
+    }
+  }
+
+  function shoot(f, ang){
+    const e = EL[f.el];
+    projs.push({
+      el:f.el, owner:f, x:f.x+Math.cos(ang)*20, y:f.y+Math.sin(ang)*20,
+      vx:Math.cos(ang)*e.pspd, vy:Math.sin(ang)*e.pspd,
+      r:e.r, dmg:e.dmg, knock:e.knock, life:2.2, rot:0, tr:0
+    });
+    f.cd = e.cd * rnd(.9,1.3);
+    burst(f.x+Math.cos(ang)*20, f.y+Math.sin(ang)*20, e.color, 5, 70, .25, 2.5);
+  }
+
+  function dash(f, dx, dy){
+    const l = Math.hypot(dx,dy) || 1;
+    f.vx += dx/l*480; f.vy += dy/l*480; f.dashCd = 2.2;
+    burst(f.x, f.y, EL[f.el].color, 12, 140, .4, 3);
+  }
+
+  function aiControl(f, dt){
+    const foes = fighters.filter(o => o !== f && o.alive);
+    if(!foes.length) return {mx:0,my:0};
+    const t = foes.reduce((a,b) => dist(f,a) < dist(f,b) ? a : b);
+    const e = EL[f.el], d = dist(f,t), ang = Math.atan2(t.y-f.y, t.x-f.x);
+    let mx = 0, my = 0;
+
+    if(d < e.pref-40){ mx = -Math.cos(ang); my = -Math.sin(ang); }
+    else if(d > e.pref+40){ mx = Math.cos(ang); my = Math.sin(ang); }
+    else { mx = -Math.sin(ang)*f.strafe; my = Math.cos(ang)*f.strafe; }
+    f.strafeT -= dt;
+    if(f.strafeT <= 0){ f.strafe = Math.random()<.5?1:-1; f.strafeT = rnd(1,2.5); }
+
+    // keep off the walls
+    if(f.x < PAD+60) mx += 1.2; if(f.x > W-PAD-60) mx -= 1.2;
+    if(f.y < PAD+60) my += 1.2; if(f.y > H-PAD-60) my -= 1.2;
+
+    // dodge incoming bolts
+    for(const p of projs){
+      if(p.owner === f) continue;
+      const rx = f.x-p.x, ry = f.y-p.y, dd = Math.hypot(rx,ry);
+      if(dd > 150) continue;
+      const sp = Math.hypot(p.vx,p.vy);
+      if((rx*p.vx + ry*p.vy)/(dd*sp) < .88) continue;
+      const px = -p.vy/sp, py = p.vx/sp;
+      const s = (px*rx + py*ry) >= 0 ? 1 : -1;
+      mx += px*s*2.6; my += py*s*2.6;
+      if(dd < 90 && f.dashCd <= 0 && Math.random() < .08) dash(f, px*s, py*s);
+    }
+
+    // attack with target leading
+    f.face = ang;
+    if(f.cd <= 0 && d < e.range){
+      const tm = d / e.pspd;
+      const lx = t.x + t.vx*tm*.5, ly = t.y + t.vy*tm*.5;
+      shoot(f, Math.atan2(ly-f.y, lx-f.x) + rnd(-.09,.09));
+    }
+    return {mx,my};
+  }
+
+  function playerControl(f){
+    let mx = 0, my = 0;
+    if(keys.a||keys.arrowleft) mx--; if(keys.d||keys.arrowright) mx++;
+    if(keys.w||keys.arrowup) my--;   if(keys.s||keys.arrowdown) my++;
+    f.face = Math.atan2(mouse.y-f.y, mouse.x-f.x);
+    if((mouse.down || keys[' ']) && f.cd <= 0) shoot(f, f.face);
+    if(keys.shift && f.dashCd <= 0) dash(f, mx||Math.cos(f.face), my||Math.sin(f.face));
+    return {mx,my};
+  }
+
+  function damage(f, p){
+    let m = 1;
+    if(BEATS[p.el] === f.el) m = 1.5; else if(BEATS[f.el] === p.el) m = .7;
+    const dmg = Math.round(p.dmg * m);
+    f.hp -= dmg; f.flash = .12;
+    const a = Math.atan2(p.vy, p.vx), k = p.knock;
+    f.vx += Math.cos(a)*k; f.vy += Math.sin(a)*k;
+    if(p.el === 'water' && p.owner.alive) p.owner.hp = Math.min(p.owner.max, p.owner.hp + 3);
+    texts.push({x:f.x, y:f.y-24, life:.8, txt:'-'+dmg, color: m>1 ? '#ffd24a' : '#fff'});
+    burst(p.x, p.y, EL[p.el].color, 10, 160, .4, 3);
+    if(f.hp <= 0){
+      f.hp = 0; f.alive = false;
+      burst(f.x, f.y, EL[f.el].color, 50, 260, .9, 4);
+      burst(f.x, f.y, '#ffffff', 14, 200, .5, 2);
+    }
+  }
+
+  function update(dt){
+    for(const f of fighters){
+      if(!f.alive) continue;
+      f.cd -= dt; f.dashCd -= dt; f.flash -= dt;
+      const c = (f.el === control) ? playerControl(f) : aiControl(f, dt);
+      let {mx,my} = c; const l = Math.hypot(mx,my);
+      if(l > 1){ mx/=l; my/=l; }
+      const sp = EL[f.el].spd;
+      f.x += (mx*sp + f.vx)*dt; f.y += (my*sp + f.vy)*dt;
+      const damp = Math.exp(-5*dt); f.vx *= damp; f.vy *= damp;
+      if(f.x < PAD){ f.x = PAD; f.vx = Math.abs(f.vx)*.4; }
+      if(f.x > W-PAD){ f.x = W-PAD; f.vx = -Math.abs(f.vx)*.4; }
+      if(f.y < PAD){ f.y = PAD; f.vy = Math.abs(f.vy)*.4; }
+      if(f.y > H-PAD){ f.y = H-PAD; f.vy = -Math.abs(f.vy)*.4; }
+      // fighters push each other apart
+      for(const o of fighters){
+        if(o === f || !o.alive) continue;
+        const d = dist(f,o);
+        if(d < 34 && d > 0){ const k = (34-d)/2; f.x += (f.x-o.x)/d*k; f.y += (f.y-o.y)/d*k; }
+      }
+      if(Math.random() < dt*10) burst(f.x, f.y, EL[f.el].color, 1, 40, .5, 2);
+    }
+
+    for(const p of projs){
+      p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; p.rot += dt*6; p.tr -= dt;
+      if(p.tr <= 0){ p.tr = .02; burst(p.x, p.y, EL[p.el].color, 1, 30, .35, p.r*.45); }
+      if(p.x < -20 || p.x > W+20 || p.y < -20 || p.y > H+20) p.life = 0;
+      for(const f of fighters){
+        if(!f.alive || f === p.owner || p.life <= 0) continue;
+        if(Math.hypot(f.x-p.x, f.y-p.y) < 16 + p.r){ damage(f, p); p.life = 0; }
+      }
+    }
+
+    // bolts clash with each other
+    for(let i=0;i<projs.length;i++) for(let j=i+1;j<projs.length;j++){
+      const a = projs[i], b = projs[j];
+      if(a.life<=0 || b.life<=0 || a.owner === b.owner) continue;
+      if(Math.hypot(a.x-b.x, a.y-b.y) > a.r + b.r) continue;
+      const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+      if(BEATS[a.el] === b.el){ b.life = 0; a.dmg *= .8; }
+      else if(BEATS[b.el] === a.el){ a.life = 0; b.dmg *= .8; }
+      else { a.life = 0; b.life = 0; }
+      burst(mx, my, '#ffffff', 10, 140, .3, 2.5);
+    }
+    projs = projs.filter(p => p.life > 0);
+
+    for(const p of parts){ p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .96; p.vy *= .96; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+    for(const t of texts){ t.y -= 30*dt; t.life -= dt; }
+    texts = texts.filter(t => t.life > 0);
+
+    if(!over){
+      const alive = fighters.filter(f => f.alive);
+      if(alive.length <= 1){
+        over = true; overT = 3.5; winner = alive[0] ? alive[0].el : null;
+        if(winner){ wins[winner]++; renderWins(); }
+      }
+    } else if((overT -= dt) <= 0) reset();
+  }
+
+  // ---------- drawing ----------
+  function drawArena(){
+    ctx.fillStyle = '#12141c'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = '#1b1f2b'; ctx.lineWidth = 1;
+    for(let x=PAD; x<=W-PAD; x+=44){ ctx.beginPath(); ctx.moveTo(x,PAD); ctx.lineTo(x,H-PAD); ctx.stroke(); }
+    for(let y=PAD; y<=H-PAD; y+=44){ ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke(); }
+    ctx.strokeStyle = '#2a3042'; ctx.lineWidth = 2;
+    ctx.strokeRect(PAD-4, PAD-4, W-2*PAD+8, H-2*PAD+8);
+  }
+
+  function drawProj(p){
+    const c = EL[p.el].color;
+    ctx.save(); ctx.translate(p.x, p.y);
+    if(p.el === 'fire'){
+      const g = ctx.createRadialGradient(0,0,1,0,0,p.r*1.8);
+      g.addColorStop(0,'#fff6d0'); g.addColorStop(.4,'#ffb347'); g.addColorStop(1,'#ff6a2b00');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,p.r*1.8,0,7); ctx.fill();
+    } else if(p.el === 'water'){
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0,0,p.r,0,7); ctx.fill();
+      ctx.fillStyle = '#d4ecff'; ctx.beginPath(); ctx.arc(-p.r*.3,-p.r*.3,p.r*.35,0,7); ctx.fill();
+    } else if(p.el === 'earth'){
+      ctx.rotate(p.rot*.4); ctx.fillStyle = '#7b5a2e'; ctx.strokeStyle = c; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for(let i=0;i<7;i++){ const a = i/7*Math.PI*2, r = p.r*(i%2 ? .85 : 1.1); ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.rotate(p.rot); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(0,0,p.r*(.5+i*.35), i*2, i*2+3.4); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  function drawFighter(f){
+    const e = EL[f.el];
+    ctx.save(); ctx.translate(f.x, f.y);
+    const g = ctx.createRadialGradient(0,0,6,0,0,38);
+    g.addColorStop(0, e.color+'55'); g.addColorStop(1, e.color+'00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,38,0,7); ctx.fill();
+
+    ctx.fillStyle = f.flash > 0 ? '#fff' : '#1b1e27';
+    ctx.strokeStyle = e.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0,0,16,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(0,0,7,0,7); ctx.fill();
+
+    ctx.rotate(f.face); ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(17,-5); ctx.lineTo(17,5); ctx.closePath(); ctx.fill();
+    ctx.rotate(-f.face);
+
+    const bw = 46, pct = f.hp/f.max;
+    ctx.fillStyle = '#000a'; ctx.fillRect(-bw/2, -34, bw, 6);
+    ctx.fillStyle = pct > .5 ? '#5ad17a' : pct > .25 ? '#e8c04a' : '#e5564a';
+    ctx.fillRect(-bw/2, -34, bw*pct, 6);
+    ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#c9ceda';
+    ctx.fillText(e.name + (f.el === control ? ' (you)' : ''), 0, -40);
+    ctx.restore();
+  }
+
+  function draw(){
+    drawArena();
+    for(const p of parts){
+      ctx.globalAlpha = Math.max(0, p.life/p.max); ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    projs.forEach(drawProj);
+    fighters.forEach(f => f.alive && drawFighter(f));
+    ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+    for(const t of texts){ ctx.globalAlpha = Math.min(1, t.life*2); ctx.fillStyle = t.color; ctx.fillText(t.txt, t.x, t.y); }
+    ctx.globalAlpha = 1;
+
+    if(over){
+      ctx.fillStyle = '#000a'; ctx.fillRect(0, H/2-50, W, 100);
+      ctx.textAlign = 'center'; ctx.font = '600 34px system-ui';
+      ctx.fillStyle = winner ? EL[winner].color : '#c9ceda';
+      ctx.fillText(winner ? EL[winner].name + ' wins!' : 'Draw!', W/2, H/2+8);
+      ctx.font = '13px system-ui'; ctx.fillStyle = '#8a90a2';
+      ctx.fillText('Next round in ' + Math.ceil(overT) + '…', W/2, H/2+34);
+    }
+    if(paused){
+      ctx.fillStyle = '#0008'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#fff'; ctx.font = '600 28px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('Paused', W/2, H/2);
+    }
+  }
+
+  // ---------- UI ----------
+  function renderWins(){
+    document.getElementById('wins').innerHTML = Object.keys(EL).map(k =>
+      `<span><i style="background:${EL[k].color}"></i>${EL[k].name} <b>${wins[k]}</b></span>`).join('');
+  }
+  document.getElementById('restart').onclick = reset;
+  document.getElementById('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Resume' : 'Pause'; };
+  document.getElementById('speed').onchange = e => speed = +e.target.value;
+  document.getElementById('control').onchange = e => { control = e.target.value; e.target.blur(); };
+
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(); keys[k] = true;
+    if(k === ' ' || k.startsWith('arrow')){ if(document.activeElement === document.body) e.preventDefault(); }
+  });
+  addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+  function setMouse(e){
+    const r = cv.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height;
+  }
+  cv.addEventListener('pointermove', setMouse);
+  cv.addEventListener('pointerdown', e => { setMouse(e); mouse.down = true; });
+  addEventListener('pointerup', () => mouse.down = false);
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(.033, (now-last)/1000); last = now;
+    if(!paused) { const steps = Math.ceil(speed); for(let i=0;i<steps;i++) update(dt*speed/steps); }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  reset(); renderWins(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

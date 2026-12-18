@@ -1,0 +1,589 @@
+[
+  {
+    "index": 1,
+    "folder": "01_deepseek-v4-1-flash-free",
+    "model": "opencode/deepseek-v4.1-flash-free",
+    "displayName": "deepseek-v4.1-flash-free",
+    "provider": "opencode",
+    "createdAt": "2026-12-18T15:39:53.845Z",
+    "runCount": 1,
+    "itemCount": 193,
+    "workSeconds": 1670.8,
+    "workDurationFormatted": "27m 50.8s",
+    "wallSeconds": 1671.18,
+    "wallDurationFormatted": "27m 51.2s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 8596731,
+      "uncachedInputTokens": 124923,
+      "cachedInputTokens": 8471808,
+      "cacheCreationTokens": 0,
+      "outputTokens": 173561,
+      "reasoningTokens": 109843,
+      "totalTokens": 8770292,
+      "contextUsage": null
+    },
+    "cost": {
+      "billingType": "free_cloud",
+      "actualCostUsd": 0.0,
+      "apiEquivalentCostUsd": 0.296581,
+      "breakdownUsd": {
+        "uncachedInput": 0.037477,
+        "cachedInput": 0.050831,
+        "cacheCreation": 0.0,
+        "output": 0.208273
+      },
+      "ratesPerMillionUsd": {
+        "input": 0.3,
+        "output": 1.2,
+        "cacheRead": 0.006,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "Free tier ($0.00 actual); API-equivalent from LiteLLM (opencode_go/deepseek-v4.1-flash)"
+    },
+    "outputHtml": {
+      "filename": "index.html",
+      "relativePath": "runs/01_deepseek-v4-1-flash-free/index.html",
+      "bytes": 107678,
+      "lines": 2709
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T15:39:53.846Z",
+        "startedAt": "2026-12-18T15:39:54.220Z",
+        "completedAt": "2026-12-18T16:07:45.022Z",
+        "workSeconds": 1670.8,
+        "wallSeconds": 1671.18
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "folder": "02_qwen4-local",
+    "model": "qwen4-local",
+    "displayName": "qwen4-local",
+    "provider": "acpRegistry_qwen_code",
+    "createdAt": "2026-12-18T15:40:45.894Z",
+    "runCount": 2,
+    "itemCount": 82,
+    "workSeconds": 1175.01,
+    "workDurationFormatted": "19m 35.0s",
+    "wallSeconds": 1177.28,
+    "wallDurationFormatted": "19m 37.3s",
+    "tokens": {
+      "status": "unavailable",
+      "inputTokens": null,
+      "uncachedInputTokens": null,
+      "cachedInputTokens": null,
+      "cacheCreationTokens": null,
+      "outputTokens": null,
+      "reasoningTokens": null,
+      "totalTokens": null,
+      "contextUsage": {
+        "usedTokens": 55755,
+        "maxTokens": 98304
+      }
+    },
+    "cost": {
+      "billingType": "local_free",
+      "actualCostUsd": 0.0,
+      "apiEquivalentCostUsd": 0.0,
+      "breakdownUsd": null,
+      "ratesPerMillionUsd": {
+        "input": 0.0,
+        "output": 0.0,
+        "cacheRead": 0.0,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "Local GPU inference via Strata ($0.00)"
+    },
+    "outputHtml": {
+      "filename": "elemental-benders.html",
+      "relativePath": "runs/02_qwen4-local/elemental-benders.html",
+      "bytes": 15120,
+      "lines": 439
+    },
+    "userPrompts": [
+      "make a simple httml about some elemental benders fighting, like a game, a simulation",
+      "Make it visual. I want like an actual simulation with two vendors, like a farm projectiles, projectiles, collisioning, and with an isometric view. Go for it."
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T15:40:45.895Z",
+        "startedAt": "2026-12-18T15:40:48.133Z",
+        "completedAt": "2026-12-18T15:46:41.796Z",
+        "workSeconds": 353.66,
+        "wallSeconds": 355.9
+      },
+      {
+        "ordinal": 2,
+        "status": "completed",
+        "requestedAt": "2026-12-18T16:14:17.982Z",
+        "startedAt": "2026-12-18T16:14:18.014Z",
+        "completedAt": "2026-12-18T16:27:59.364Z",
+        "workSeconds": 821.35,
+        "wallSeconds": 821.38
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "folder": "03_gemini-helium",
+    "model": "gemini-helium",
+    "displayName": "gemini-helium",
+    "provider": "antigravity",
+    "createdAt": "2026-12-18T17:02:17.983Z",
+    "runCount": 1,
+    "itemCount": 23,
+    "workSeconds": 113.11,
+    "workDurationFormatted": "1m 53.1s",
+    "wallSeconds": 114.89,
+    "wallDurationFormatted": "1m 54.9s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 492919,
+      "uncachedInputTokens": 72485,
+      "cachedInputTokens": 420434,
+      "cacheCreationTokens": 0,
+      "outputTokens": 36363,
+      "reasoningTokens": 2903,
+      "totalTokens": 529282,
+      "contextUsage": {
+        "usedTokens": 60356,
+        "maxTokens": 1048576
+      }
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.412983,
+      "apiEquivalentCostUsd": 0.412983,
+      "breakdownUsd": {
+        "uncachedInput": 0.108728,
+        "cachedInput": 0.031533,
+        "cacheCreation": 0.0,
+        "output": 0.272723
+      },
+      "ratesPerMillionUsd": {
+        "input": 1.5,
+        "output": 7.5,
+        "cacheRead": 0.075,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "Google AI Studio published pricing ($1.50/1M in, $7.50/1M out; cache read estimated at 5% = $0.075/1M)"
+    },
+    "outputHtml": {
+      "filename": "elemental-benders.html",
+      "relativePath": "runs/03_gemini-helium/elemental-benders.html",
+      "bytes": 74079,
+      "lines": 2362
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:02:17.985Z",
+        "startedAt": "2026-12-18T17:02:19.765Z",
+        "completedAt": "2026-12-18T17:04:12.875Z",
+        "workSeconds": 113.11,
+        "wallSeconds": 114.89
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "folder": "04_claude-opus-5-5",
+    "model": "claude-opus-5-5",
+    "displayName": "claude-opus-5-5",
+    "provider": "claudeAgent",
+    "createdAt": "2026-12-18T17:10:14.731Z",
+    "runCount": 1,
+    "itemCount": 20,
+    "workSeconds": 157.02,
+    "workDurationFormatted": "2m 37.0s",
+    "wallSeconds": 157.09,
+    "wallDurationFormatted": "2m 37.1s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 382397,
+      "uncachedInputTokens": 10,
+      "cachedInputTokens": 296356,
+      "cacheCreationTokens": 86031,
+      "outputTokens": 19068,
+      "reasoningTokens": 2411,
+      "totalTokens": 401465,
+      "contextUsage": null
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.870826,
+      "apiEquivalentCostUsd": 0.870826,
+      "breakdownUsd": {
+        "uncachedInput": 4e-05,
+        "cachedInput": 0.059271,
+        "cacheCreation": 0.430155,
+        "output": 0.38136
+      },
+      "ratesPerMillionUsd": {
+        "input": 4.0,
+        "output": 20.0,
+        "cacheRead": 0.2,
+        "cacheCreate": 5.0
+      },
+      "rateSource": "LiteLLM pricing (claude-opus-5-5)"
+    },
+    "outputHtml": {
+      "filename": "benders.html",
+      "relativePath": "runs/04_claude-opus-5-5/benders.html",
+      "bytes": 22609,
+      "lines": 452
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:10:14.732Z",
+        "startedAt": "2026-12-18T17:10:14.806Z",
+        "completedAt": "2026-12-18T17:12:51.825Z",
+        "workSeconds": 157.02,
+        "wallSeconds": 157.09
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "folder": "05_gemini-4-carbon",
+    "model": "gemini-4-carbon",
+    "displayName": "gemini-4-carbon",
+    "provider": "antigravity",
+    "createdAt": "2026-12-18T17:10:23.987Z",
+    "runCount": 1,
+    "itemCount": 26,
+    "workSeconds": 327.39,
+    "workDurationFormatted": "5m 27.4s",
+    "wallSeconds": 337.85,
+    "wallDurationFormatted": "5m 37.9s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 476431,
+      "uncachedInputTokens": 99013,
+      "cachedInputTokens": 377418,
+      "cacheCreationTokens": 0,
+      "outputTokens": 34988,
+      "reasoningTokens": 9721,
+      "totalTokens": 511419,
+      "contextUsage": {
+        "usedTokens": 57863,
+        "maxTokens": 1048576
+      }
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 1.171296,
+      "apiEquivalentCostUsd": 1.171296,
+      "breakdownUsd": {
+        "uncachedInput": 0.396052,
+        "cachedInput": 0.075484,
+        "cacheCreation": 0.0,
+        "output": 0.69976
+      },
+      "ratesPerMillionUsd": {
+        "input": 4.0,
+        "output": 20.0,
+        "cacheRead": 0.2,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "LiteLLM pricing (gemini/gemini-4-carbon)"
+    },
+    "outputHtml": {
+      "filename": "elemental-benders.html",
+      "relativePath": "runs/05_gemini-4-carbon/elemental-benders.html",
+      "bytes": 58797,
+      "lines": 1883
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:10:23.988Z",
+        "startedAt": "2026-12-18T17:10:34.448Z",
+        "completedAt": "2026-12-18T17:16:01.840Z",
+        "workSeconds": 327.39,
+        "wallSeconds": 337.85
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "folder": "06_gemini-4-neon",
+    "model": "gemini-4-neon",
+    "displayName": "gemini-4-neon",
+    "provider": "antigravity",
+    "createdAt": "2026-12-18T17:19:41.342Z",
+    "runCount": 1,
+    "itemCount": 22,
+    "workSeconds": 159.67,
+    "workDurationFormatted": "2m 39.7s",
+    "wallSeconds": 162.74,
+    "wallDurationFormatted": "2m 42.7s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 380661,
+      "uncachedInputTokens": 58187,
+      "cachedInputTokens": 322474,
+      "cacheCreationTokens": 0,
+      "outputTokens": 18610,
+      "reasoningTokens": 1914,
+      "totalTokens": 399271,
+      "contextUsage": {
+        "usedTokens": 40017,
+        "maxTokens": 1048576
+      }
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.502082,
+      "apiEquivalentCostUsd": 0.502082,
+      "breakdownUsd": {
+        "uncachedInput": 0.174561,
+        "cachedInput": 0.048371,
+        "cacheCreation": 0.0,
+        "output": 0.27915
+      },
+      "ratesPerMillionUsd": {
+        "input": 3.0,
+        "output": 15.0,
+        "cacheRead": 0.15,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "LiteLLM pricing (gemini/gemini-4-neon)"
+    },
+    "outputHtml": {
+      "filename": "index.html",
+      "relativePath": "runs/06_gemini-4-neon/index.html",
+      "bytes": 37649,
+      "lines": 1295
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:19:41.343Z",
+        "startedAt": "2026-12-18T17:19:44.414Z",
+        "completedAt": "2026-12-18T17:22:24.086Z",
+        "workSeconds": 159.67,
+        "wallSeconds": 162.74
+      }
+    ]
+  },
+  {
+    "index": 7,
+    "folder": "07_claude-sonnet-5-5",
+    "model": "claude-sonnet-5-5",
+    "displayName": "claude-sonnet-5-5",
+    "provider": "claudeAgent",
+    "createdAt": "2026-12-18T17:20:53.382Z",
+    "runCount": 1,
+    "itemCount": 8,
+    "workSeconds": 91.47,
+    "workDurationFormatted": "1m 31.5s",
+    "wallSeconds": 91.53,
+    "wallDurationFormatted": "1m 31.5s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 199859,
+      "uncachedInputTokens": 6,
+      "cachedInputTokens": 156140,
+      "cacheCreationTokens": 43713,
+      "outputTokens": 13817,
+      "reasoningTokens": 4367,
+      "totalTokens": 213676,
+      "contextUsage": null
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.263078,
+      "apiEquivalentCostUsd": 0.263078,
+      "breakdownUsd": {
+        "uncachedInput": 1.2e-05,
+        "cachedInput": 0.015614,
+        "cacheCreation": 0.109283,
+        "output": 0.13817
+      },
+      "ratesPerMillionUsd": {
+        "input": 2.0,
+        "output": 10.0,
+        "cacheRead": 0.1,
+        "cacheCreate": 2.5
+      },
+      "rateSource": "LiteLLM pricing (claude-sonnet-5-5)"
+    },
+    "outputHtml": {
+      "filename": "benders.html",
+      "relativePath": "runs/07_claude-sonnet-5-5/benders.html",
+      "bytes": 15737,
+      "lines": 360
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:20:53.382Z",
+        "startedAt": "2026-12-18T17:20:53.443Z",
+        "completedAt": "2026-12-18T17:22:24.908Z",
+        "workSeconds": 91.47,
+        "wallSeconds": 91.53
+      }
+    ]
+  },
+  {
+    "index": 8,
+    "folder": "08_claude-haiku-5-5",
+    "model": "claude-haiku-5-5",
+    "displayName": "claude-haiku-5-5",
+    "provider": "claudeAgent",
+    "createdAt": "2026-12-18T17:21:01.135Z",
+    "runCount": 1,
+    "itemCount": 7,
+    "workSeconds": 85.22,
+    "workDurationFormatted": "1m 25.2s",
+    "wallSeconds": 85.28,
+    "wallDurationFormatted": "1m 25.3s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 134772,
+      "uncachedInputTokens": 4,
+      "cachedInputTokens": 51868,
+      "cacheCreationTokens": 82900,
+      "outputTokens": 21305,
+      "reasoningTokens": 14015,
+      "totalTokens": 156077,
+      "contextUsage": null
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.021534,
+      "apiEquivalentCostUsd": 0.021534,
+      "breakdownUsd": {
+        "uncachedInput": 0.0,
+        "cachedInput": 0.000519,
+        "cacheCreation": 0.010363,
+        "output": 0.010652
+      },
+      "ratesPerMillionUsd": {
+        "input": 0.1,
+        "output": 0.5,
+        "cacheRead": 0.01,
+        "cacheCreate": 0.125
+      },
+      "rateSource": "LiteLLM pricing (claude-haiku-5-5)"
+    },
+    "outputHtml": {
+      "filename": "elemental-benders.html",
+      "relativePath": "runs/08_claude-haiku-5-5/elemental-benders.html",
+      "bytes": 12527,
+      "lines": 398
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:21:01.138Z",
+        "startedAt": "2026-12-18T17:21:01.197Z",
+        "completedAt": "2026-12-18T17:22:26.418Z",
+        "workSeconds": 85.22,
+        "wallSeconds": 85.28
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "folder": "09_gemini-4-hydrogen",
+    "model": "gemini-4-hydrogen",
+    "displayName": "gemini-4-hydrogen",
+    "provider": "antigravity",
+    "createdAt": "2026-12-18T17:21:12.794Z",
+    "runCount": 1,
+    "itemCount": 19,
+    "workSeconds": 82.67,
+    "workDurationFormatted": "1m 22.7s",
+    "wallSeconds": 84.96,
+    "wallDurationFormatted": "1m 25.0s",
+    "tokens": {
+      "status": "complete",
+      "inputTokens": 320845,
+      "uncachedInputTokens": 54755,
+      "cachedInputTokens": 266090,
+      "cacheCreationTokens": 0,
+      "outputTokens": 18558,
+      "reasoningTokens": 2386,
+      "totalTokens": 339403,
+      "contextUsage": {
+        "usedTokens": 40511,
+        "maxTokens": 1048576
+      }
+    },
+    "cost": {
+      "billingType": "paid_api_or_sub",
+      "actualCostUsd": 0.241274,
+      "apiEquivalentCostUsd": 0.241274,
+      "breakdownUsd": {
+        "uncachedInput": 0.082132,
+        "cachedInput": 0.019957,
+        "cacheCreation": 0.0,
+        "output": 0.139185
+      },
+      "ratesPerMillionUsd": {
+        "input": 1.5,
+        "output": 7.5,
+        "cacheRead": 0.075,
+        "cacheCreate": 0.0
+      },
+      "rateSource": "LiteLLM pricing (gemini/gemini-4-hydrogen)"
+    },
+    "outputHtml": {
+      "filename": "elemental-benders.html",
+      "relativePath": "runs/09_gemini-4-hydrogen/elemental-benders.html",
+      "bytes": 37815,
+      "lines": 1304
+    },
+    "userPrompts": [
+      "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+    ],
+    "runs": [
+      {
+        "ordinal": 1,
+        "status": "completed",
+        "requestedAt": "2026-12-18T17:21:12.794Z",
+        "startedAt": "2026-12-18T17:21:15.079Z",
+        "completedAt": "2026-12-18T17:22:37.752Z",
+        "workSeconds": 82.67,
+        "wallSeconds": 84.96
+      }
+    ]
+  }
+]

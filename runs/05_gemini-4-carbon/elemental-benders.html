@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elemental Benders Arena</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    color: var(--foreground);
+  }
+
+  .arena-shell {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel {
+    background: var(--card);
+    color: var(--card-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .group-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground, var(--foreground));
+    opacity: 0.78;
+    margin-right: 2px;
+  }
+
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground, var(--foreground));
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 7px 10px;
+    border-radius: calc(var(--radius) - 2px);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.14s ease, transform 0.08s ease, border-color 0.14s ease;
+  }
+
+  button:hover {
+    border-color: var(--ring, var(--primary));
+    opacity: 0.94;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button.active {
+    background: var(--primary);
+    color: var(--primary-foreground, var(--background));
+    border-color: var(--primary);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .dot-fire { background: var(--destructive); }
+  .dot-water { background: var(--info); }
+  .dot-earth { background: var(--success); }
+  .dot-air { background: var(--warning); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  canvas#arenaCanvas {
+    display: block;
+    width: 100%;
+    height: 410px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .hud-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .score-strip, .control-hint {
+    background: var(--popover, var(--card));
+    color: var(--popover-foreground, var(--foreground));
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
+    padding: 5px 9px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0.92;
+  }
+
+  .score-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 620px) {
+    .bottom-grid {
+      grid-template-columns: 1fr;
+    }
+    canvas#arenaCanvas {
+      height: 330px;
+    }
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground, var(--foreground));
+  }
+
+  .roster-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    align-content: start;
+    gap: 7px;
+    min-height: 108px;
+    max-height: 148px;
+    overflow-y: auto;
+  }
+
+  .fighter-card {
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    border-radius: calc(var(--radius) - 2px);
+    padding: 7px 9px;
+    cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+
+  .fighter-card.selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+
+  .fighter-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+
+  .fighter-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.8;
+  }
+
+  .hp-track {
+    width: 100%;
+    height: 5px;
+    background: var(--muted, var(--background));
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .hp-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.1s linear;
+  }
+
+  .hp-fire { background: var(--destructive); }
+  .hp-water { background: var(--info); }
+  .hp-earth { background: var(--success); }
+  .hp-air { background: var(--warning); }
+
+  .log-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    min-height: 108px;
+  }
+
+  .log-item {
+    padding: 5px 8px;
+    border-radius: calc(var(--radius) - 3px);
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sub-note {
+    font-size: 11px;
+    opacity: 0.75;
+  }
+</style>
+</head>
+<body>
+<div class="arena-shell">
+  <div class="panel toolbar">
+    <div class="btn-group">
+      <span class="group-label">Mode</span>
+      <button id="btnMode4" class="active" type="button">4 Masters</button>
+      <button id="btnMode8" type="button">Nation War (8)</button>
+      <button id="btnControl" type="button">Play Selected</button>
+    </div>
+
+    <div class="btn-group">
+      <span class="group-label">Spawn</span>
+      <button type="button" data-spawn="fire"><span class="dot dot-fire"></span>+Fire</button>
+      <button type="button" data-spawn="water"><span class="dot dot-water"></span>+Water</button>
+      <button type="button" data-spawn="earth"><span class="dot dot-earth"></span>+Earth</button>
+      <button type="button" data-spawn="air"><span class="dot dot-air"></span>+Air</button>
+    </div>
+
+    <div class="btn-group">
+      <button id="btnPause" type="button">Pause</button>
+      <button id="btnSpeed" type="button">1x</button>
+      <button id="btnReset" type="button">New Round</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="arenaCanvas" width="880" height="410"></canvas>
+    <div class="hud-pill">
+      <div class="score-strip" id="scoreStrip">
+        <span class="score-item"><span class="dot dot-fire"></span><span id="winsFire">0</span></span>
+        <span class="score-item"><span class="dot dot-water"></span><span id="winsWater">0</span></span>
+        <span class="score-item"><span class="dot dot-earth"></span><span id="winsEarth">0</span></span>
+        <span class="score-item"><span class="dot dot-air"></span><span id="winsAir">0</span></span>
+        <span id="roundLabel">R1</span>
+      </div>
+      <div class="control-hint" id="controlHint">Click any bender to inspect or pilot</div>
+    </div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-title">Active Benders</span>
+        <span class="sub-note" id="aliveSummary">4 fighting</span>
+      </div>
+      <div class="roster-list" id="rosterList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-title">Elemental Clash Feed</span>
+        <span class="sub-note" id="clashCount">0 clashes</span>
+      </div>
+      <ul class="log-list" id="logList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Standalone browser fallback ONLY when opened outside T3's themed host
+  const rootStyle = getComputedStyle(document.documentElement);
+  if (!rootStyle.getPropertyValue('--card').trim()) {
+    const s = document.documentElement.style;
+    s.setProperty('--background', '#0d1017');
+    s.setProperty('--foreground', '#e7ecf5');
+    s.setProperty('--muted', '#1a2030');
+    s.setProperty('--muted-foreground', '#94a0b8');
+    s.setProperty('--card', '#141924');
+    s.setProperty('--popover', '#171d2b');
+    s.setProperty('--secondary', '#1d2434');
+    s.setProperty('--border', '#2b354b');
+    s.setProperty('--primary', '#3b82f6');
+    s.setProperty('--primary-foreground', '#ffffff');
+    s.setProperty('--destructive', '#ef4444');
+    s.setProperty('--info', '#38bdf8');
+    s.setProperty('--success', '#22c55e');
+    s.setProperty('--warning', '#f59e0b');
+    s.setProperty('--radius', '10px');
+    s.setProperty('--font-sans', 'system-ui, -apple-system, sans-serif');
+    s.setProperty('--font-mono', 'ui-monospace, SFMono-Regular, Consolas, monospace');
+    document.body.style.background = '#0d1017';
+    document.body.style.padding = '16px';
+  }
+
+  const canvas = document.getElementById('arenaCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const ELEMENTS = {
+    fire: {
+      label: 'Fire',
+      names: ['Zuko', 'Azula', 'Mako', 'Iroh', 'Roku', 'Jeong'],
+      color: '#f97316',
+      core: '#fef08a',
+      accent: '#ef4444',
+      maxHp: 112,
+      speed: 172,
+      range: 215,
+      cd1: 0.52,
+      cd2: 2.5,
+      cd3: 4.6
+    },
+    water: {
+      label: 'Water',
+      names: ['Katara', 'Korra', 'Ming', 'Pakku', 'Kya', 'Noatak'],
+      color: '#38bdf8',
+      core: '#e0f2fe',
+      accent: '#0284c7',
+      maxHp: 120,
+      speed: 156,
+      range: 245,
+      cd1: 0.58,
+      cd2: 2.9,
+      cd3: 5.2
+    },
+    earth: {
+      label: 'Earth',
+      names: ['Toph', 'Bolin', 'Bumi', 'Lin', 'Suyin', 'Kyoshi'],
+      color: '#22c55e',
+      core: '#dcfce7',
+      accent: '#a3e635',
+      stone: '#a89070',
+      maxHp: 148,
+      speed: 134,
+      range: 225,
+      cd1: 0.78,
+      cd2: 3.6,
+      cd3: 5.0
+    },
+    air: {
+      label: 'Air',
+      names: ['Aang', 'Tenzin', 'Jinora', 'Gyatso', 'Zaheer', 'Yangchen'],
+      color: '#fbbf24',
+      core: '#fef9c3',
+      accent: '#e2e8f0',
+      maxHp: 105,
+      speed: 198,
+      range: 235,
+      cd1: 0.46,
+      cd2: 3.2,
+      cd3: 4.0
+    }
+  };
+
+  let W = 880;
+  let H = 410;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function syncCanvasSize() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 40 && rect.height > 40) {
+      W = Math.round(rect.width);
+      H = Math.round(rect.height);
+    }
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  const state = {
+    mode: '4',
+    paused: false,
+    speedMult: 1,
+    round: 1,
+    wins: { fire: 0, water: 0, earth: 0, air: 0 },
+    clashes: 0,
+    fighters: [],
+    projectiles: [],
+    pillars: [],
+    zones: [],
+    particles: [],
+    floatTexts: [],
+    logs: [],
+    selectedId: null,
+    playerControlled: false,
+    shake: 0,
+    roundOverTimer: 0,
+    winnerText: '',
+    winnerColor: '#ffffff',
+    nextId: 1,
+    time: 0
+  };
+
+  const input = {
+    keys: new Set(),
+    mouseX: W * 0.5,
+    mouseY: H * 0.5,
+    mouseDown: false
+  };
+
+  function addLog(msg) {
+    state.logs.unshift(msg);
+    if (state.logs.length > 5) state.logs.pop();
+    renderLogs();
+  }
+
+  function addFloat(x, y, text, color, size = 12) {
+    state.floatTexts.push({
+      x, y,
+      vy: -28,
+      text,
+      color,
+      size,
+      life: 0.85,
+      maxLife: 0.85
+    });
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 110, size = 3.2, life = 0.45) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.3 + Math.random() * 0.85);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        color,
+        size: size * (0.6 + Math.random() * 0.7),
+        life: life * (0.65 + Math.random() * 0.5),
+        maxLife: life
+      });
+    }
+  }
+
+  const usedNames = new Set();
+  function pickName(elem) {
+    const pool = ELEMENTS[elem].names;
+    for (const n of pool) {
+      if (!usedNames.has(n)) {
+        usedNames.add(n);
+        return n;
+      }
+    }
+    return pool[state.nextId % pool.length] + '-' + ((state.nextId % 9) + 1);
+  }
+
+  function createFighter(elem, x, y) {
+    const cfg = ELEMENTS[elem];
+    const id = state.nextId++;
+    return {
+      id,
+      elem,
+      name: pickName(elem),
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      r: elem === 'earth' ? 15.5 : 14,
+      hp: cfg.maxHp,
+      maxHp: cfg.maxHp,
+      angle: Math.atan2(H * 0.5 - y, W * 0.5 - x),
+      t1: Math.random() * 0.25,
+      t2: 0.5 + Math.random() * 0.9,
+      t3: 1.2 + Math.random() * 1.4,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      strafeTimer: 1 + Math.random() * 1.5,
+      burnTimer: 0,
+      burnTick: 0,
+      slowTimer: 0,
+      stunTimer: 0,
+      shieldTimer: 0,
+      dashTimer: 0,
+      punchAnim: 0,
+      kos: 0,
+      orbitPhase: Math.random() * Math.PI * 2
+    };
+  }
+
+  function setupRound(mode = state.mode, resetScores = false) {
+    state.mode = mode;
+    if (resetScores) {
+      state.wins = { fire: 0, water: 0, earth: 0, air: 0 };
+      state.round = 1;
+      state.clashes = 0;
+    }
+    usedNames.clear();
+    state.fighters = [];
+    state.projectiles = [];
+    state.pillars = [];
+    state.zones = [];
+    state.particles = [];
+    state.floatTexts = [];
+    state.roundOverTimer = 0;
+    state.winnerText = '';
+
+    const padX = Math.min(110, W * 0.16);
+    const padY = Math.min(78, H * 0.2);
+    const corners = [
+      { elem: 'fire', x: padX, y: padY },
+      { elem: 'water', x: W - padX, y: padY },
+      { elem: 'earth', x: padX, y: H - padY },
+      { elem: 'air', x: W - padX, y: H - padY }
+    ];
+
+    for (const c of corners) {
+      state.fighters.push(createFighter(c.elem, c.x, c.y));
+    }
+
+    if (mode === '8') {
+      state.fighters.push(createFighter('fire', padX + 46, padY + 48));
+      state.fighters.push(createFighter('water', W - padX - 46, padY + 48));
+      state.fighters.push(createFighter('earth', padX + 46, H - padY - 48));
+      state.fighters.push(createFighter('air', W - padX - 46, H - padY - 48));
+    }
+
+    if (!state.fighters.some(f => f.id === state.selectedId)) {
+      state.selectedId = state.fighters[0] ? state.fighters[0].id : null;
+    }
+
+    addLog(`Round ${state.round}: ${state.fighters.length} benders entered the courtyard!`);
+    updateHUD();
+  }
+
+  function areEnemies(a, b) {
+    if (a.id === b.id) return false;
+    // If more than one element exists alive, fight by Nation; if all same element (Agni Kai!), free-for-all
+    const distinctElements = new Set(state.fighters.map(f => f.elem));
+    if (distinctElements.size <= 1) return true;
+    return a.elem !== b.elem;
+  }
+
+  function dealDamage(target, amount, attacker, label = '') {
+    if (!target || target.hp <= 0) return;
+    let dmg = amount;
+    if (target.shieldTimer > 0) {
+      dmg *= 0.45;
+    }
+    if (target.elem === 'earth') {
+      dmg *= 0.92;
+    }
+    target.hp = Math.max(0, target.hp - dmg);
+    if (dmg >= 9) {
+      addFloat(target.x, target.y - target.r - 6, (label ? label + ' ' : '') + '-' + Math.round(dmg), ELEMENTS[attacker ? attacker.elem : target.elem].core, 11);
+    }
+    if (target.hp <= 0) {
+      spawnParticles(target.x, target.y, ELEMENTS[target.elem].color, 24, 165, 4.2, 0.65);
+      state.shake = Math.max(state.shake, 6);
+      if (attacker && attacker.id !== target.id) {
+        attacker.kos++;
+        addLog(`${attacker.name} (${ELEMENTS[attacker.elem].label}) defeated ${target.name}!`);
+      } else {
+        addLog(`${target.name} (${ELEMENTS[target.elem].label}) fell in battle!`);
+      }
+    }
+  }
+
+  // Primary Attack
+  function castPrimary(f, aimAngle) {
+    const cfg = ELEMENTS[f.elem];
+    f.t1 = cfg.cd1;
+    f.angle = aimAngle;
+    f.punchAnim = 0.22;
+    const muzzleX = f.x + Math.cos(aimAngle) * (f.r + 8);
+    const muzzleY = f.y + Math.sin(aimAngle) * (f.r + 8);
+
+    if (f.elem === 'fire') {
+      state.projectiles.push({
+        ownerId: f.id, elem: 'fire', kind: 'firebolt',
+        x: muzzleX, y: muzzleY,
+        vx: Math.cos(aimAngle) * 355, vy: Math.sin(aimAngle) * 355,
+        r: 6, dmg: 15, kb: 120, life: 1.15, pierce: 0
+      });
+      spawnParticles(muzzleX, muzzleY, cfg.color, 5, 80, 2.5, 0.25);
+    } else if (f.elem === 'water') {
+      state.projectiles.push({
+        ownerId: f.id, elem: 'water', kind: 'icelance',
+        x: muzzleX, y: muzzleY,
+        vx: Math.cos(aimAngle) * 320, vy: Math.sin(aimAngle) * 320,
+        r: 6.5, dmg: 13, kb: 95, life: 1.25, pierce: 0, homing: 2.1
+      });
+      spawnParticles(muzzleX, muzzleY, cfg.color, 5, 70, 2.5, 0.25);
+    } else if (f.elem === 'earth') {
+      state.projectiles.push({
+        ownerId: f.id, elem: 'earth', kind: 'boulder',
+        x: muzzleX, y: muzzleY,
+        vx: Math.cos(aimAngle) * 265, vy: Math.sin(aimAngle) * 265,
+        r: 9.5, dmg: 22, kb: 210, life: 1.35, pierce: 0, rot: 0
+      });
+      spawnParticles(muzzleX, muzzleY, '#a89070', 7, 90, 3.2, 0.35);
+    } else if (f.elem === 'air') {
+      state.projectiles.push({
+        ownerId: f.id, elem: 'air', kind: 'airblade',
+        x: muzzleX, y: muzzleY,
+        vx: Math.cos(aimAngle) * 405, vy: Math.sin(aimAngle) * 405,
+        r: 8, dmg: 12, kb: 150, life: 1.0, pierce: 1
+      });
+      spawnParticles(muzzleX, muzzleY, cfg.core, 5, 95, 2.4, 0.22);
+    }
+  }
+
+  // Secondary Tactical Bending
+  function castSecondary(f, aimAngle) {
+    const cfg = ELEMENTS[f.elem];
+    f.t2 = cfg.cd2;
+    f.angle = aimAngle;
+    f.punchAnim = 0.3;
+
+    if (f.elem === 'fire') {
+      // Blazing Flame Sweep cone
+      state.zones.push({
+        kind: 'flamesweep', elem: 'fire', ownerId: f.id,
+        x: f.x, y: f.y, angle: aimAngle, radius: 92, life: 0.28, maxLife: 0.28
+      });
+      spawnParticles(f.x + Math.cos(aimAngle) * 34, f.y + Math.sin(aimAngle) * 34, '#f97316', 18, 175, 3.8, 0.4);
+      for (const e of state.fighters) {
+        if (!areEnemies(f, e)) continue;
+        const dx = e.x - f.x;
+        const dy = e.y - f.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 95 + e.r) {
+          const diff = Math.atan2(Math.sin(Math.atan2(dy, dx) - aimAngle), Math.cos(Math.atan2(dy, dx) - aimAngle));
+          if (Math.abs(diff) < 0.95) {
+            dealDamage(e, 19, f, 'BURN');
+            e.burnTimer = 2.6;
+            e.vx += Math.cos(aimAngle) * 210;
+            e.vy += Math.sin(aimAngle) * 210;
+          }
+        }
+      }
+    } else if (f.elem === 'water') {
+      // Tidal Surge wave + floor puddle
+      state.zones.push({
+        kind: 'puddle', elem: 'water', ownerId: f.id,
+        x: f.x + Math.cos(aimAngle) * 44, y: f.y + Math.sin(aimAngle) * 44,
+        radius: 44, life: 5.5, maxLife: 5.5
+      });
+      state.projectiles.push({
+        ownerId: f.id, elem: 'water', kind: 'tidalwave',
+        x: f.x + Math.cos(aimAngle) * 20, y: f.y + Math.sin(aimAngle) * 20,
+        vx: Math.cos(aimAngle) * 235, vy: Math.sin(aimAngle) * 235,
+        r: 16, dmg: 16, kb: 245, life: 0.78, pierce: 2
+      });
+      f.burnTimer = 0;
+      spawnParticles(f.x, f.y, '#38bdf8', 14, 130, 3.4, 0.45);
+    } else if (f.elem === 'earth') {
+      // Raise Physical Stone Pillar Wall
+      const dist = 54;
+      const wx = Math.max(36, Math.min(W - 36, f.x + Math.cos(aimAngle) * dist));
+      const wy = Math.max(36, Math.min(H - 36, f.y + Math.sin(aimAngle) * dist));
+      state.pillars.push({
+        ownerId: f.id,
+        x: wx, y: wy,
+        r: 21,
+        hp: 70, maxHp: 70,
+        life: 6.5
+      });
+      state.shake = Math.max(state.shake, 3.5);
+      spawnParticles(wx, wy, '#a89070', 14, 110, 3.8, 0.45);
+      addFloat(wx, wy - 18, 'EARTH WALL', '#dcfce7', 10);
+      // Knock away enemies right on top of newly raised pillar
+      for (const e of state.fighters) {
+        if (!areEnemies(f, e)) continue;
+        const d = Math.hypot(e.x - wx, e.y - wy);
+        if (d < 42) {
+          dealDamage(e, 14, f);
+          const a = Math.atan2(e.y - wy, e.x - wx);
+          e.vx += Math.cos(a) * 220;
+          e.vy += Math.sin(a) * 220;
+        }
+      }
+    } else if (f.elem === 'air') {
+      // Cyclone Vortex (deflects projectiles & swirls foes)
+      const cx = Math.max(45, Math.min(W - 45, f.x + Math.cos(aimAngle) * 72));
+      const cy = Math.max(45, Math.min(H - 45, f.y + Math.sin(aimAngle) * 72));
+      state.zones.push({
+        kind: 'cyclone', elem: 'air', ownerId: f.id,
+        x: cx, y: cy, radius: 52, life: 3.2, maxLife: 3.2
+      });
+      spawnParticles(cx, cy, '#fef9c3', 14, 120, 3, 0.45);
+      addFloat(cx, cy - 22, 'CYCLONE', '#fef9c3', 10);
+    }
+  }
+
+  // Ultimate / Mobility Signature
+  function castUltimate(f, aimAngle) {
+    const cfg = ELEMENTS[f.elem];
+    f.t3 = cfg.cd3;
+    f.angle = aimAngle;
+
+    if (f.elem === 'fire') {
+      // Comet Fireball + Jet Recoil Step
+      f.vx -= Math.cos(aimAngle) * 190;
+      f.vy -= Math.sin(aimAngle) * 190;
+      state.projectiles.push({
+        ownerId: f.id, elem: 'fire', kind: 'comet',
+        x: f.x + Math.cos(aimAngle) * 20, y: f.y + Math.sin(aimAngle) * 20,
+        vx: Math.cos(aimAngle) * 275, vy: Math.sin(aimAngle) * 275,
+        r: 12, dmg: 27, kb: 270, life: 1.35, pierce: 0
+      });
+      spawnParticles(f.x, f.y, '#ef4444', 16, 150, 3.8, 0.45);
+      addFloat(f.x, f.y - 22, 'COMET!', '#fef08a', 11);
+    } else if (f.elem === 'water') {
+      // Mist Water Shield + Rejuvenate
+      f.shieldTimer = 2.8;
+      f.burnTimer = 0;
+      f.slowTimer = 0;
+      const heal = 20;
+      f.hp = Math.min(f.maxHp, f.hp + heal);
+      spawnParticles(f.x, f.y, '#7dd3fc', 16, 100, 3.2, 0.5);
+      addFloat(f.x, f.y - 22, '+' + heal + ' MIST', '#e0f2fe', 11);
+    } else if (f.elem === 'earth') {
+      // Seismic Stomp Shockwave
+      state.zones.push({
+        kind: 'quake', elem: 'earth', ownerId: f.id,
+        x: f.x, y: f.y, radius: 108, life: 0.42, maxLife: 0.42
+      });
+      state.shake = Math.max(state.shake, 7);
+      spawnParticles(f.x, f.y, '#a3e635', 22, 185, 3.8, 0.5);
+      addFloat(f.x, f.y - 22, 'QUAKE!', '#dcfce7', 11);
+      for (const e of state.fighters) {
+        if (!areEnemies(f, e)) continue;
+        const dx = e.x - f.x;
+        const dy = e.y - f.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 110 + e.r) {
+          dealDamage(e, 23, f, 'STUN');
+          e.stunTimer = Math.max(e.stunTimer, 0.8);
+          const a = Math.atan2(dy, dx);
+          e.vx += Math.cos(a) * 265;
+          e.vy += Math.sin(a) * 265;
+        }
+      }
+    } else if (f.elem === 'air') {
+      // Air Scooter High-Speed Dash
+      f.dashTimer = 0.45;
+      f.stunTimer = 0;
+      f.slowTimer = 0;
+      f.vx = Math.cos(aimAngle) * 390;
+      f.vy = Math.sin(aimAngle) * 390;
+      spawnParticles(f.x, f.y, '#fef9c3', 16, 140, 3.2, 0.4);
+      addFloat(f.x, f.y - 22, 'AIR SCOOTER', '#fef9c3', 10);
+    }
+  }
+
+  function triggerElementalClash(p1, p2) {
+    const cx = (p1.x + p2.x) * 0.5;
+    const cy = (p1.y + p2.y) * 0.5;
+    state.clashes++;
+    state.shake = Math.max(state.shake, 5.5);
+
+    const pair = [p1.elem, p2.elem].sort().join('+');
+    let label = 'CLASH!';
+    let col = '#ffffff';
+    if (pair === 'fire+water') { label = 'STEAM BURST!'; col = '#e2e8f0'; }
+    else if (pair === 'air+fire') { label = 'FIRESTORM!'; col = '#fb923c'; }
+    else if (pair === 'earth+fire') { label = 'MAGMA SHATTER!'; col = '#f87171'; }
+    else if (pair === 'air+water') { label = 'FROST SQUALL!'; col = '#7dd3fc'; }
+    else if (pair === 'earth+water') { label = 'MUD SLIDE!'; col = '#86efac'; }
+
+    state.zones.push({
+      kind: 'clashring', elem: p1.elem, ownerId: null,
+      x: cx, y: cy, radius: 64, life: 0.36, maxLife: 0.36, color: col
+    });
+    spawnParticles(cx, cy, ELEMENTS[p1.elem].color, 14, 180, 3.6, 0.5);
+    spawnParticles(cx, cy, ELEMENTS[p2.elem].color, 14, 180, 3.6, 0.5);
+    addFloat(cx, cy - 8, label, col, 12);
+
+    if (state.clashes % 2 === 1) {
+      addLog(`${label} (${ELEMENTS[p1.elem].label} vs ${ELEMENTS[p2.elem].label})`);
+    }
+
+    // Knock back nearby fighters slightly from shockwave
+    for (const f of state.fighters) {
+      const d = Math.hypot(f.x - cx, f.y - cy);
+      if (d < 74 && d > 0.1) {
+        const a = Math.atan2(f.y - cy, f.x - cx);
+        f.vx += Math.cos(a) * 155;
+        f.vy += Math.sin(a) * 155;
+      }
+    }
+  }
+
+  function runAI(f, dt) {
+    let nearest = null;
+    let bestDist = Infinity;
+    for (const other of state.fighters) {
+      if (!areEnemies(f, other)) continue;
+      const d = Math.hypot(other.x - f.x, other.y - f.y);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = other;
+      }
+    }
+    if (!nearest) return;
+
+    const cfg = ELEMENTS[f.elem];
+    const toEnemy = Math.atan2(nearest.y - f.y, nearest.x - f.x);
+    f.angle = toEnemy;
+
+    f.strafeTimer -= dt;
+    if (f.strafeTimer <= 0) {
+      f.strafeDir *= -1;
+      f.strafeTimer = 0.9 + Math.random() * 1.4;
+    }
+
+    // Desired combat distance
+    const desired = f.elem === 'fire' ? 125 : f.elem === 'earth' ? 145 : f.elem === 'water' ? 185 : 175;
+    let moveX = 0;
+    let moveY = 0;
+
+    if (bestDist > desired + 28) {
+      moveX += Math.cos(toEnemy);
+      moveY += Math.sin(toEnemy);
+    } else if (bestDist < desired - 30) {
+      moveX -= Math.cos(toEnemy) * 0.85;
+      moveY -= Math.sin(toEnemy) * 0.85;
+    }
+
+    // Orbit strafe
+    const perp = toEnemy + f.strafeDir * (Math.PI * 0.5);
+    moveX += Math.cos(perp) * 0.78;
+    moveY += Math.sin(perp) * 0.78;
+
+    // Boundary avoidance
+    const margin = 52;
+    if (f.x < margin) moveX += 1.2;
+    if (f.x > W - margin) moveX -= 1.2;
+    if (f.y < margin) moveY += 1.2;
+    if (f.y > H - margin) moveY -= 1.2;
+
+    // Incoming projectile reaction
+    let incomingThreat = null;
+    for (const p of state.projectiles) {
+      const owner = state.fighters.find(o => o.id === p.ownerId);
+      if (owner && !areEnemies(f, owner)) continue;
+      if (!owner && p.ownerId === f.id) continue;
+      const d = Math.hypot(p.x - f.x, p.y - f.y);
+      if (d < 110) {
+        const dot = (f.x - p.x) * p.vx + (f.y - p.y) * p.vy;
+        if (dot > 0) {
+          incomingThreat = p;
+          break;
+        }
+      }
+    }
+
+    if (incomingThreat) {
+      // Dodge perpendicular to projectile velocity
+      const pa = Math.atan2(incomingThreat.vy, incomingThreat.vx) + Math.PI * 0.5 * f.strafeDir;
+      moveX += Math.cos(pa) * 1.6;
+      moveY += Math.sin(pa) * 1.6;
+      if (f.elem === 'earth' && f.t2 <= 0) {
+        castSecondary(f, Math.atan2(incomingThreat.y - f.y, incomingThreat.x - f.x));
+      } else if (f.elem === 'air' && f.t3 <= 0) {
+        castUltimate(f, pa);
+      } else if (f.elem === 'water' && f.t3 <= 0 && f.hp < f.maxHp * 0.78) {
+        castUltimate(f, toEnemy);
+      }
+    }
+
+    const len = Math.hypot(moveX, moveY) || 1;
+    let spd = cfg.speed;
+    if (f.slowTimer > 0) spd *= 0.6;
+    if (f.elem === 'water') {
+      for (const z of state.zones) {
+        if (z.kind === 'puddle' && Math.hypot(f.x - z.x, f.y - z.y) < z.radius + 12) {
+          spd *= 1.25;
+          break;
+        }
+      }
+    }
+
+    if (f.dashTimer <= 0) {
+      f.vx += ((moveX / len) * spd - f.vx) * Math.min(1, dt * 7.5);
+      f.vy += ((moveY / len) * spd - f.vy) * Math.min(1, dt * 7.5);
+    }
+
+    // Lead aim slightly
+    const leadT = Math.min(0.45, bestDist / 340);
+    const aimX = nearest.x + nearest.vx * leadT * 0.45;
+    const aimY = nearest.y + nearest.vy * leadT * 0.45;
+    const leadAngle = Math.atan2(aimY - f.y, aimX - f.x);
+
+    // Ability decisions
+    if (f.t3 <= 0) {
+      if (f.elem === 'fire' && bestDist < 250) castUltimate(f, leadAngle);
+      else if (f.elem === 'water' && f.hp < f.maxHp * 0.65) castUltimate(f, leadAngle);
+      else if (f.elem === 'earth' && bestDist < 102) castUltimate(f, leadAngle);
+      else if (f.elem === 'air' && (bestDist < 90 || bestDist > 250)) castUltimate(f, leadAngle + f.strafeDir * 0.45);
+    }
+
+    if (f.t2 <= 0) {
+      if (f.elem === 'fire' && bestDist < 88) castSecondary(f, toEnemy);
+      else if (f.elem === 'water' && bestDist < 185) castSecondary(f, leadAngle);
+      else if (f.elem === 'earth' && bestDist < 210) castSecondary(f, toEnemy);
+      else if (f.elem === 'air' && bestDist < 220) castSecondary(f, leadAngle);
+    }
+
+    if (f.t1 <= 0 && bestDist < cfg.range + 65) {
+      castPrimary(f, leadAngle);
+    }
+  }
+
+  function runPlayer(f, dt) {
+    const cfg = ELEMENTS[f.elem];
+    const aimAngle = Math.atan2(input.mouseY - f.y, input.mouseX - f.x);
+    f.angle = aimAngle;
+
+    let mx = 0;
+    let my = 0;
+    if (input.keys.has('KeyW') || input.keys.has('ArrowUp')) my -= 1;
+    if (input.keys.has('KeyS') || input.keys.has('ArrowDown')) my += 1;
+    if (input.keys.has('KeyA') || input.keys.has('ArrowLeft')) mx -= 1;
+    if (input.keys.has('KeyD') || input.keys.has('ArrowRight')) mx += 1;
+
+    let spd = cfg.speed * 1.06;
+    if (f.slowTimer > 0) spd *= 0.6;
+
+    if (f.dashTimer <= 0) {
+      if (mx !== 0 || my !== 0) {
+        const l = Math.hypot(mx, my);
+        f.vx += ((mx / l) * spd - f.vx) * Math.min(1, dt * 10);
+        f.vy += ((my / l) * spd - f.vy) * Math.min(1, dt * 10);
+      } else {
+        f.vx *= Math.pow(0.08, dt);
+        f.vy *= Math.pow(0.08, dt);
+      }
+    }
+
+    if ((input.mouseDown || input.keys.has('KeyJ')) && f.t1 <= 0) {
+      castPrimary(f, aimAngle);
+    }
+    if ((input.keys.has('Space') || input.keys.has('KeyK')) && f.t2 <= 0) {
+      castSecondary(f, aimAngle);
+    }
+    if ((input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || input.keys.has('KeyE') || input.keys.has('KeyL')) && f.t3 <= 0) {
+      castUltimate(f, aimAngle);
+    }
+  }
+
+  function stepSimulation(dt) {
+    state.time += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 18);
+
+    // Update zones
+    for (let i = state.zones.length - 1; i >= 0; i--) {
+      const z = state.zones[i];
+      z.life -= dt;
+      if (z.kind === 'cyclone') {
+        const owner = state.fighters.find(o => o.id === z.ownerId);
+        // Curve/deflect enemy projectiles
+        for (const p of state.projectiles) {
+          if (p.ownerId === z.ownerId) continue;
+          const dx = p.x - z.x;
+          const dy = p.y - z.y;
+          const d = Math.hypot(dx, dy);
+          if (d < z.radius + 14 && d > 1) {
+            const tang = Math.atan2(dy, dx) + 1.15;
+            const sp = Math.hypot(p.vx, p.vy);
+            p.vx = Math.cos(tang) * sp;
+            p.vy = Math.sin(tang) * sp;
+          }
+        }
+        // Swirl enemy fighters
+        for (const f of state.fighters) {
+          if (owner && !areEnemies(owner, f)) continue;
+          if (!owner && f.id === z.ownerId) continue;
+          const dx = f.x - z.x;
+          const dy = f.y - z.y;
+          const d = Math.hypot(dx, dy);
+          if (d < z.radius + f.r && d > 1) {
+            const tang = Math.atan2(dy, dx) + 0.9;
+            f.vx += Math.cos(tang) * 260 * dt;
+            f.vy += Math.sin(tang) * 260 * dt;
+          }
+        }
+      }
+      if (z.life <= 0) state.zones.splice(i, 1);
+    }
+
+    // Update stone pillars
+    for (let i = state.pillars.length - 1; i >= 0; i--) {
+      const pil = state.pillars[i];
+      pil.life -= dt;
+      if (pil.life <= 0 || pil.hp <= 0) {
+        spawnParticles(pil.x, pil.y, '#a89070', 10, 90, 3.2, 0.35);
+        state.pillars.splice(i, 1);
+      }
+    }
+
+    // Update fighters
+    for (const f of state.fighters) {
+      f.t1 = Math.max(0, f.t1 - dt);
+      f.t2 = Math.max(0, f.t2 - dt);
+      f.t3 = Math.max(0, f.t3 - dt);
+      f.slowTimer = Math.max(0, f.slowTimer - dt);
+      f.stunTimer = Math.max(0, f.stunTimer - dt);
+      f.shieldTimer = Math.max(0, f.shieldTimer - dt);
+      f.dashTimer = Math.max(0, f.dashTimer - dt);
+      f.punchAnim = Math.max(0, f.punchAnim - dt);
+      f.orbitPhase += dt * (f.shieldTimer > 0 ? 6.5 : 3.2);
+
+      if (f.burnTimer > 0) {
+        f.burnTimer -= dt;
+        f.burnTick -= dt;
+        if (f.burnTick <= 0) {
+          f.burnTick = 0.45;
+          dealDamage(f, 3.5, null);
+          spawnParticles(f.x, f.y, '#f97316', 2, 40, 2.2, 0.25);
+        }
+      }
+
+      if (f.dashTimer > 0 && f.elem === 'air') {
+        spawnParticles(f.x, f.y, '#fef9c3', 1, 35, 2.4, 0.2);
+        for (const e of state.fighters) {
+          if (!areEnemies(f, e)) continue;
+          const d = Math.hypot(e.x - f.x, e.y - f.y);
+          if (d < f.r + e.r + 8) {
+            const a = Math.atan2(e.y - f.y, e.x - f.x);
+            e.vx += Math.cos(a) * 180;
+            e.vy += Math.sin(a) * 180;
+          }
+        }
+      }
+
+      if (f.stunTimer <= 0 && f.hp > 0) {
+        if (state.playerControlled && f.id === state.selectedId) {
+          runPlayer(f, dt);
+        } else {
+          runAI(f, dt);
+        }
+      } else {
+        f.vx *= Math.pow(0.15, dt);
+        f.vy *= Math.pow(0.15, dt);
+      }
+
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+
+      // Arena wall collisions & high-velocity wall slam
+      const speedNow = Math.hypot(f.vx, f.vy);
+      let slammed = false;
+      if (f.x < f.r + 6) { f.x = f.r + 6; if (f.vx < -215) slammed = true; f.vx = Math.abs(f.vx) * 0.45; }
+      if (f.x > W - f.r - 6) { f.x = W - f.r - 6; if (f.vx > 215) slammed = true; f.vx = -Math.abs(f.vx) * 0.45; }
+      if (f.y < f.r + 6) { f.y = f.r + 6; if (f.vy < -215) slammed = true; f.vy = Math.abs(f.vy) * 0.45; }
+      if (f.y > H - f.r - 6) { f.y = H - f.r - 6; if (f.vy > 215) slammed = true; f.vy = -Math.abs(f.vy) * 0.45; }
+      if (slammed && speedNow > 225) {
+        dealDamage(f, 8, null, 'SLAM');
+        state.shake = Math.max(state.shake, 3);
+      }
+
+      // Pillar collisions
+      for (const pil of state.pillars) {
+        const dx = f.x - pil.x;
+        const dy = f.y - pil.y;
+        const d = Math.hypot(dx, dy);
+        const minD = f.r + pil.r;
+        if (d < minD && d > 0.01) {
+          const nx = dx / d;
+          const ny = dy / d;
+          f.x = pil.x + nx * minD;
+          f.y = pil.y + ny * minD;
+          f.vx += nx * 70;
+          f.vy += ny * 70;
+        }
+      }
+    }
+
+    // Fighter-fighter body separation
+    for (let i = 0; i < state.fighters.length; i++) {
+      for (let j = i + 1; j < state.fighters.length; j++) {
+        const a = state.fighters[i];
+        const b = state.fighters[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const minD = a.r + b.r;
+        if (d < minD && d > 0.01) {
+          const overlap = (minD - d) * 0.5;
+          const nx = dx / d;
+          const ny = dy / d;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+        }
+      }
+    }
+
+    // Remove fallen fighters
+    for (let i = state.fighters.length - 1; i >= 0; i--) {
+      if (state.fighters[i].hp <= 0) {
+        const deadId = state.fighters[i].id;
+        state.fighters.splice(i, 1);
+        if (deadId === state.selectedId) {
+          state.selectedId = state.fighters[0] ? state.fighters[0].id : null;
+        }
+      }
+    }
+
+    // Update projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.life -= dt;
+      if (p.rot !== undefined) p.rot += dt * 7;
+
+      // Mild homing for water whip/lance
+      if (p.homing) {
+        const owner = state.fighters.find(f => f.id === p.ownerId);
+        let best = null;
+        let bd = 190;
+        for (const e of state.fighters) {
+          if (owner && !areEnemies(owner, e)) continue;
+          if (!owner && e.id === p.ownerId) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bd) { bd = d; best = e; }
+        }
+        if (best) {
+          const curA = Math.atan2(p.vy, p.vx);
+          const tarA = Math.atan2(best.y - p.y, best.x - p.x);
+          const diff = Math.atan2(Math.sin(tarA - curA), Math.cos(tarA - curA));
+          const newA = curA + Math.max(-p.homing * dt, Math.min(p.homing * dt, diff));
+          const sp = Math.hypot(p.vx, p.vy);
+          p.vx = Math.cos(newA) * sp;
+          p.vy = Math.sin(newA) * sp;
+        }
+      }
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (Math.random() < 0.55) {
+        spawnParticles(p.x, p.y, ELEMENTS[p.elem].color, 1, 28, p.r * 0.36, 0.2);
+      }
+
+      let removeProj = p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H;
+
+      // Check stone pillar hit
+      if (!removeProj) {
+        for (const pil of state.pillars) {
+          if (Math.hypot(p.x - pil.x, p.y - pil.y) < p.r + pil.r) {
+            pil.hp -= p.dmg;
+            spawnParticles(p.x, p.y, '#a89070', 7, 95, 2.8, 0.3);
+            removeProj = true;
+            break;
+          }
+        }
+      }
+
+      // Check fighter hit
+      if (!removeProj) {
+        const owner = state.fighters.find(f => f.id === p.ownerId);
+        for (const target of state.fighters) {
+          if (target.id === p.ownerId) continue;
+          if (owner && !areEnemies(owner, target)) continue;
+          if (p.hitIds && p.hitIds.has(target.id)) continue;
+
+          if (Math.hypot(p.x - target.x, p.y - target.y) < p.r + target.r) {
+            dealDamage(target, p.dmg, owner);
+            const hitA = Math.atan2(p.vy, p.vx);
+            const kbScale = target.elem === 'earth' ? 0.65 : 1;
+            target.vx += Math.cos(hitA) * p.kb * kbScale;
+            target.vy += Math.sin(hitA) * p.kb * kbScale;
+
+            if (p.elem === 'fire') target.burnTimer = Math.max(target.burnTimer, 1.8);
+            if (p.elem === 'water') target.slowTimer = Math.max(target.slowTimer, 2.0);
+            if (p.kind === 'boulder') target.stunTimer = Math.max(target.stunTimer, 0.32);
+
+            if (p.kind === 'comet') {
+              // Explosive AoE fireball blast
+              state.zones.push({
+                kind: 'clashring', elem: 'fire', ownerId: p.ownerId,
+                x: p.x, y: p.y, radius: 68, life: 0.32, maxLife: 0.32, color: '#fb923c'
+              });
+              state.shake = Math.max(state.shake, 5.5);
+              spawnParticles(p.x, p.y, '#f97316', 20, 175, 4, 0.45);
+              for (const aoet of state.fighters) {
+                if (aoet.id === target.id || aoet.id === p.ownerId) continue;
+                if (owner && !areEnemies(owner, aoet)) continue;
+                if (Math.hypot(aoet.x - p.x, aoet.y - p.y) < 68) {
+                  dealDamage(aoet, 14, owner);
+                }
+              }
+            } else {
+              spawnParticles(p.x, p.y, ELEMENTS[p.elem].color, 8, 115, 3, 0.3);
+            }
+
+            if (p.pierce > 0) {
+              p.pierce--;
+              if (!p.hitIds) p.hitIds = new Set();
+              p.hitIds.add(target.id);
+            } else {
+              removeProj = true;
+            }
+            break;
+          }
+        }
+      }
+
+      if (removeProj) {
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    // Mid-air Elemental Projectile Clashes!
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      for (let j = i - 1; j >= 0; j--) {
+        const a = state.projectiles[i];
+        const b = state.projectiles[j];
+        if (!a || !b) continue;
+        if (a.elem === b.elem || a.ownerId === b.ownerId) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 3) {
+          triggerElementalClash(a, b);
+          state.projectiles.splice(i, 1);
+          state.projectiles.splice(j, 1);
+          break;
+        }
+      }
+    }
+
+    // Particles & floating texts
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= Math.pow(0.2, dt);
+      pt.vy *= Math.pow(0.2, dt);
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatTexts[i];
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      if (ft.life <= 0) state.floatTexts.splice(i, 1);
+    }
+
+    // Check round winner
+    const aliveElements = [...new Set(state.fighters.map(f => f.elem))];
+    if (state.roundOverTimer === 0) {
+      if (state.fighters.length === 0) {
+        state.winnerText = 'Mutual Knockout — Draw!';
+        state.winnerColor = '#e2e8f0';
+        state.roundOverTimer = 2.6;
+      } else if (aliveElements.length === 1 && state.fighters.length === 1) {
+        const winElem = aliveElements[0];
+        state.wins[winElem]++;
+        state.winnerText = `${state.fighters[0].name} wins for the ${ELEMENTS[winElem].label} Nation!`;
+        state.winnerColor = ELEMENTS[winElem].color;
+        state.roundOverTimer = 2.8;
+        addLog(state.winnerText);
+        updateHUD();
+      } else if (aliveElements.length === 1 && state.mode === '8' && state.fighters.length <= 2) {
+        const winElem = aliveElements[0];
+        state.wins[winElem]++;
+        state.winnerText = `${ELEMENTS[winElem].label} Nation Triumphs!`;
+        state.winnerColor = ELEMENTS[winElem].color;
+        state.roundOverTimer = 2.8;
+        addLog(state.winnerText);
+        updateHUD();
+      }
+    } else {
+      state.roundOverTimer -= dt;
+      if (state.roundOverTimer <= 0) {
+        state.round++;
+        setupRound(state.mode, false);
+      }
+    }
+  }
+
+  function drawArena() {
+    const cs = getComputedStyle(document.documentElement);
+    const bgCol = cs.getPropertyValue('--card').trim() || '#141924';
+    const lineCol = cs.getPropertyValue('--border').trim() || '#2b354b';
+    const fgCol = cs.getPropertyValue('--foreground').trim() || '#e7ecf5';
+
+    ctx.save();
+    if (state.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    // Courtyard floor
+    ctx.fillStyle = bgCol;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle stone grid & sacred four-elements center ring
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.42;
+    const step = 48;
+    for (let x = step; x < W; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = step; y < H; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const ringR = Math.min(W, H) * 0.27;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Quadrant elemental arcs in center medallion
+    const quadColors = ['#f97316', '#38bdf8', '#fbbf24', '#22c55e'];
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 3;
+    for (let q = 0; q < 4; q++) {
+      ctx.strokeStyle = quadColors[q];
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR * 0.42, q * Math.PI * 0.5 + 0.14, (q + 1) * Math.PI * 0.5 - 0.14);
+      ctx.stroke();
+    }
+
+    // Quadrant cross lines
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - ringR, cy);
+    ctx.lineTo(cx + ringR, cy);
+    ctx.moveTo(cx, cy - ringR);
+    ctx.lineTo(cx, cy + ringR);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Ground zones & waves
+    for (const z of state.zones) {
+      const ratio = Math.max(0, z.life / z.maxLife);
+      if (z.kind === 'puddle') {
+        ctx.save();
+        ctx.globalAlpha = 0.22 * Math.min(1, z.life);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      } else if (z.kind === 'cyclone') {
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.rotate(state.time * 7);
+        ctx.strokeStyle = '#fef08a';
+        ctx.globalAlpha = 0.55 * Math.min(1, z.life);
+        ctx.lineWidth = 2;
+        for (let arm = 0; arm < 3; arm++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.arc(10, 0, z.radius * 0.65, 0, Math.PI * 1.15);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (z.kind === 'flamesweep') {
+        ctx.save();
+        ctx.globalAlpha = ratio * 0.55;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(z.x, z.y);
+        ctx.arc(z.x, z.y, z.radius * (1.1 - ratio * 0.25), z.angle - 0.85, z.angle + 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (z.kind === 'quake' || z.kind === 'clashring') {
+        ctx.save();
+        ctx.globalAlpha = ratio * 0.85;
+        ctx.strokeStyle = z.color || '#a3e635';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * (1 - ratio * 0.65), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Raised Earth Pillars
+    for (const pil of state.pillars) {
+      ctx.save();
+      ctx.translate(pil.x, pil.y);
+      ctx.fillStyle = '#786650';
+      ctx.strokeStyle = '#d6c7b2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.2;
+        const rad = pil.r * (k % 2 === 0 ? 1 : 0.88);
+        if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Damage cracks
+      if (pil.hp < pil.maxHp * 0.65) {
+        ctx.strokeStyle = '#292018';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-7, -5);
+        ctx.lineTo(2, 1);
+        ctx.lineTo(8, -4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Fighters
+    for (const f of state.fighters) {
+      const cfg = ELEMENTS[f.elem];
+      const isSelected = f.id === state.selectedId;
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // Selection / player control ring
+      if (isSelected) {
+        ctx.save();
+        ctx.strokeStyle = state.playerControlled ? '#ffffff' : cfg.color;
+        ctx.lineWidth = state.playerControlled ? 2.2 : 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.rotate(state.time * 2.2);
+        ctx.beginPath();
+        ctx.arc(0, 0, f.r + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Elemental stance aura
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = cfg.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, f.r + 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Water orbiting ribbon / shield
+      if (f.elem === 'water' || f.shieldTimer > 0) {
+        const orbR = f.shieldTimer > 0 ? f.r + 8 : f.r + 5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = f.shieldTimer > 0 ? 3 : 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, orbR, f.orbitPhase, f.orbitPhase + Math.PI * 1.35);
+        ctx.stroke();
+      }
+
+      // Earth orbiting shards
+      if (f.elem === 'earth' && f.t3 <= 0.6) {
+        for (let s = 0; s < 3; s++) {
+          const sa = f.orbitPhase + (s * Math.PI * 2) / 3;
+          ctx.fillStyle = '#a89070';
+          ctx.fillRect(Math.cos(sa) * (f.r + 6) - 2.5, Math.sin(sa) * (f.r + 6) - 2.5, 5, 5);
+        }
+      }
+
+      // Martial arts hands thrusting in aim direction
+      ctx.save();
+      ctx.rotate(f.angle);
+      const thrust = f.punchAnim > 0 ? 6 : 0;
+      ctx.fillStyle = cfg.core;
+      ctx.beginPath();
+      ctx.arc(f.r + 2 + thrust, -6, 3.8, 0, Math.PI * 2);
+      ctx.arc(f.r - 1 + thrust * 0.4, 6, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bender body cloak
+      ctx.fillStyle = cfg.color;
+      ctx.strokeStyle = cfg.core;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Headband / directional visor
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(2, 0, f.r * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = cfg.core;
+      ctx.beginPath();
+      ctx.arc(5, 0, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Status rings (burn / frost / stun)
+      if (f.slowTimer > 0) {
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, f.r + 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (f.stunTimer > 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★', 0, -f.r - 17);
+      }
+
+      // Compact Overhead HP bar & Name
+      const bw = 34;
+      const bh = 4;
+      const by = -f.r - 11;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(-bw * 0.5 - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = cfg.color;
+      ctx.fillRect(-bw * 0.5, by, bw * Math.max(0, f.hp / f.maxHp), bh);
+
+      ctx.fillStyle = fgCol;
+      ctx.font = '600 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.name, 0, by - 4);
+
+      ctx.restore();
+    }
+
+    // Projectiles
+    for (const p of state.projectiles) {
+      const cfg = ELEMENTS[p.elem];
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      const a = Math.atan2(p.vy, p.vx);
+
+      if (p.kind === 'boulder') {
+        ctx.rotate(p.rot || 0);
+        ctx.fillStyle = '#8c765c';
+        ctx.strokeStyle = '#dcfce7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const ka = (k / 5) * Math.PI * 2;
+          const kr = p.r * (k % 2 === 0 ? 1.05 : 0.82);
+          if (k === 0) ctx.moveTo(Math.cos(ka) * kr, Math.sin(ka) * kr);
+          else ctx.lineTo(Math.cos(ka) * kr, Math.sin(ka) * kr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.kind === 'airblade' || p.kind === 'tidalwave') {
+        ctx.rotate(a);
+        ctx.strokeStyle = p.kind === 'tidalwave' ? '#38bdf8' : '#fef08a';
+        ctx.lineWidth = p.kind === 'tidalwave' ? 4.5 : 3;
+        ctx.beginPath();
+        ctx.arc(-4, 0, p.r, -1.05, 1.05);
+        ctx.stroke();
+      } else {
+        ctx.rotate(a);
+        ctx.fillStyle = cfg.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = cfg.core;
+        ctx.beginPath();
+        ctx.arc(1.5, 0, p.r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of state.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating combat callouts
+    for (const ft of state.floatTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `700 ${ft.size}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.strokeStyle = 'rgba(10, 14, 23, 0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Round Winner Banner
+    if (state.winnerText) {
+      ctx.fillStyle = 'rgba(10, 14, 23, 0.72)';
+      const boxW = Math.min(W - 40, 390);
+      ctx.beginPath();
+      ctx.roundRect(cx - boxW * 0.5, cy - 28, boxW, 56, 10);
+      ctx.fill();
+      ctx.strokeStyle = state.winnerColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.winnerText, cx, cy - 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Next round starting...', cx, cy + 16);
+    }
+
+    ctx.restore();
+  }
+
+  // UI Rendering
+  const rosterEl = document.getElementById('rosterList');
+  const logEl = document.getElementById('logList');
+  const aliveSummaryEl = document.getElementById('aliveSummary');
+  const clashCountEl = document.getElementById('clashCount');
+  const controlHintEl = document.getElementById('controlHint');
+  const btnControl = document.getElementById('btnControl');
+
+  function renderLogs() {
+    logEl.innerHTML = state.logs
+      .map(item => `<li class="log-item">${item}</li>`)
+      .join('');
+  }
+
+  function updateHUD() {
+    document.getElementById('winsFire').textContent = state.wins.fire;
+    document.getElementById('winsWater').textContent = state.wins.water;
+    document.getElementById('winsEarth').textContent = state.wins.earth;
+    document.getElementById('winsAir').textContent = state.wins.air;
+    document.getElementById('roundLabel').textContent = 'R' + state.round;
+    clashCountEl.textContent = state.clashes + (state.clashes === 1 ? ' clash' : ' clashes');
+    aliveSummaryEl.textContent = state.fighters.length + ' active';
+
+    const sel = state.fighters.find(f => f.id === state.selectedId);
+    if (state.playerControlled && sel) {
+      controlHintEl.textContent = `Piloting ${sel.name} (${ELEMENTS[sel.elem].label}) · WASD + Click + Space + Shift`;
+      btnControl.classList.add('active');
+      btnControl.textContent = 'Auto AI';
+    } else {
+      controlHintEl.textContent = sel
+        ? `Selected: ${sel.name} (${ELEMENTS[sel.elem].label}) · Click "Play Selected" to pilot`
+        : 'Click any bender to inspect or pilot';
+      btnControl.classList.remove('active');
+      btnControl.textContent = 'Play Selected';
+    }
+
+    rosterEl.innerHTML = state.fighters.map(f => {
+      const pct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
+      const isSel = f.id === state.selectedId;
+      const tag = (state.playerControlled && isSel) ? 'YOU' : ELEMENTS[f.elem].label;
+      return `<div class="fighter-card${isSel ? ' selected' : ''}" data-fid="${f.id}">
+        <div class="fighter-top">
+          <span><span class="dot dot-${f.elem}"></span> ${f.name}</span>
+          <span class="fighter-meta">${tag} · ${Math.ceil(f.hp)}HP</span>
+        </div>
+        <div class="hp-track"><div class="hp-fill hp-${f.elem}" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Event listeners
+  rosterEl.addEventListener('click', e => {
+    const card = e.target.closest('[data-fid]');
+    if (!card) return;
+    state.selectedId = Number(card.getAttribute('data-fid'));
+    updateHUD();
+  });
+
+  document.getElementById('btnMode4').addEventListener('click', e => {
+    document.getElementById('btnMode4').classList.add('active');
+    document.getElementById('btnMode8').classList.remove('active');
+    setupRound('4', false);
+  });
+
+  document.getElementById('btnMode8').addEventListener('click', e => {
+    document.getElementById('btnMode8').classList.add('active');
+    document.getElementById('btnMode4').classList.remove('active');
+    setupRound('8', false);
+  });
+
+  btnControl.addEventListener('click', () => {
+    if (!state.selectedId && state.fighters[0]) {
+      state.selectedId = state.fighters[0].id;
+    }
+    state.playerControlled = !state.playerControlled;
+    updateHUD();
+  });
+
+  document.querySelectorAll('[data-spawn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const elem = btn.getAttribute('data-spawn');
+      const margin = 65;
+      const x = margin + Math.random() * (W - margin * 2);
+      const y = margin + Math.random() * (H - margin * 2);
+      const nf = createFighter(elem, x, y);
+      state.fighters.push(nf);
+      spawnParticles(x, y, ELEMENTS[elem].color, 16, 130, 3.5, 0.45);
+      addLog(`${nf.name} (${ELEMENTS[elem].label}) joined the battle!`);
+      if (!state.selectedId) state.selectedId = nf.id;
+      updateHUD();
+    });
+  });
+
+  const btnPause = document.getElementById('btnPause');
+  btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    btnPause.textContent = state.paused ? 'Resume' : 'Pause';
+    btnPause.classList.toggle('active', state.paused);
+  });
+
+  const btnSpeed = document.getElementById('btnSpeed');
+  btnSpeed.addEventListener('click', () => {
+    state.speedMult = state.speedMult === 1 ? 1.75 : 1;
+    btnSpeed.textContent = state.speedMult === 1 ? '1x' : '2x';
+    btnSpeed.classList.toggle('active', state.speedMult > 1);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    state.round++;
+    setupRound(state.mode, false);
+  });
+
+  function canvasCoords(evt) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((evt.clientX - r.left) / r.width) * W,
+      y: ((evt.clientY - r.top) / r.height) * H
+    };
+  }
+
+  canvas.addEventListener('pointermove', evt => {
+    const pt = canvasCoords(evt);
+    input.mouseX = pt.x;
+    input.mouseY = pt.y;
+  });
+
+  canvas.addEventListener('pointerdown', evt => {
+    const pt = canvasCoords(evt);
+    input.mouseX = pt.x;
+    input.mouseY = pt.y;
+
+    // Clicking directly on a bender selects them
+    for (const f of state.fighters) {
+      if (Math.hypot(f.x - pt.x, f.y - pt.y) <= f.r + 10) {
+        state.selectedId = f.id;
+        updateHUD();
+        return;
+      }
+    }
+    input.mouseDown = true;
+  });
+
+  window.addEventListener('pointerup', () => {
+    input.mouseDown = false;
+  });
+
+  window.addEventListener('keydown', evt => {
+    if (state.playerControlled && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(evt.code)) {
+      evt.preventDefault();
+    }
+    input.keys.add(evt.code);
+  });
+
+  window.addEventListener('keyup', evt => {
+    input.keys.delete(evt.code);
+  });
+
+  window.addEventListener('resize', () => {
+    syncCanvasSize();
+  });
+
+  // Initialize and pre-warm 1.3s of combat so frame 1 is already dynamic mid-battle
+  syncCanvasSize();
+  setupRound('4', true);
+  for (let warm = 0; warm < 78; warm++) {
+    stepSimulation(1 / 60);
+  }
+  updateHUD();
+  drawArena();
+
+  let lastTs = performance.now();
+  let uiAccum = 0;
+
+  function loop(now) {
+    const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+
+    if (!state.paused) {
+      const scaled = rawDt * state.speedMult;
+      const subSteps = scaled > 0.025 ? 2 : 1;
+      for (let s = 0; s < subSteps; s++) {
+        stepSimulation(scaled / subSteps);
+      }
+      uiAccum += rawDt;
+      if (uiAccum >= 0.14) {
+        uiAccum = 0;
+        updateHUD();
+      }
+    }
+
+    drawArena();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

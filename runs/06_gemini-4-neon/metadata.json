@@ -1,0 +1,66 @@
+{
+  "index": 6,
+  "folder": "06_gemini-4-neon",
+  "model": "gemini-4-neon",
+  "displayName": "gemini-4-neon",
+  "provider": "antigravity",
+  "createdAt": "2026-12-18T17:19:41.342Z",
+  "runCount": 1,
+  "itemCount": 22,
+  "workSeconds": 159.67,
+  "workDurationFormatted": "2m 39.7s",
+  "wallSeconds": 162.74,
+  "wallDurationFormatted": "2m 42.7s",
+  "tokens": {
+    "status": "complete",
+    "inputTokens": 380661,
+    "uncachedInputTokens": 58187,
+    "cachedInputTokens": 322474,
+    "cacheCreationTokens": 0,
+    "outputTokens": 18610,
+    "reasoningTokens": 1914,
+    "totalTokens": 399271,
+    "contextUsage": {
+      "usedTokens": 40017,
+      "maxTokens": 1048576
+    }
+  },
+  "cost": {
+    "billingType": "paid_api_or_sub",
+    "actualCostUsd": 0.502082,
+    "apiEquivalentCostUsd": 0.502082,
+    "breakdownUsd": {
+      "uncachedInput": 0.174561,
+      "cachedInput": 0.048371,
+      "cacheCreation": 0.0,
+      "output": 0.27915
+    },
+    "ratesPerMillionUsd": {
+      "input": 3.0,
+      "output": 15.0,
+      "cacheRead": 0.15,
+      "cacheCreate": 0.0
+    },
+    "rateSource": "LiteLLM pricing (gemini/gemini-4-neon)"
+  },
+  "outputHtml": {
+    "filename": "index.html",
+    "relativePath": "runs/06_gemini-4-neon/index.html",
+    "bytes": 37649,
+    "lines": 1295
+  },
+  "userPrompts": [
+    "Hi how are u, make a simple httml about some elemental benders fighting, like a game, a simulation"
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T17:19:41.343Z",
+      "startedAt": "2026-12-18T17:19:44.414Z",
+      "completedAt": "2026-12-18T17:22:24.086Z",
+      "workSeconds": 159.67,
+      "wallSeconds": 162.74
+    }
+  ]
+}

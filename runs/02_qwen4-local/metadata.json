@@ -1,0 +1,71 @@
+{
+  "index": 2,
+  "folder": "02_qwen4-local",
+  "model": "qwen4-local",
+  "displayName": "qwen4-local",
+  "provider": "acpRegistry_qwen_code",
+  "createdAt": "2026-12-18T15:40:45.894Z",
+  "runCount": 2,
+  "itemCount": 82,
+  "workSeconds": 1175.01,
+  "workDurationFormatted": "19m 35.0s",
+  "wallSeconds": 1177.28,
+  "wallDurationFormatted": "19m 37.3s",
+  "tokens": {
+    "status": "unavailable",
+    "inputTokens": null,
+    "uncachedInputTokens": null,
+    "cachedInputTokens": null,
+    "cacheCreationTokens": null,
+    "outputTokens": null,
+    "reasoningTokens": null,
+    "totalTokens": null,
+    "contextUsage": {
+      "usedTokens": 55755,
+      "maxTokens": 98304
+    }
+  },
+  "cost": {
+    "billingType": "local_free",
+    "actualCostUsd": 0.0,
+    "apiEquivalentCostUsd": 0.0,
+    "breakdownUsd": null,
+    "ratesPerMillionUsd": {
+      "input": 0.0,
+      "output": 0.0,
+      "cacheRead": 0.0,
+      "cacheCreate": 0.0
+    },
+    "rateSource": "Local GPU inference via Strata ($0.00)"
+  },
+  "outputHtml": {
+    "filename": "elemental-benders.html",
+    "relativePath": "runs/02_qwen4-local/elemental-benders.html",
+    "bytes": 15120,
+    "lines": 439
+  },
+  "userPrompts": [
+    "make a simple httml about some elemental benders fighting, like a game, a simulation",
+    "Make it visual. I want like an actual simulation with two vendors, like a farm projectiles, projectiles, collisioning, and with an isometric view. Go for it."
+  ],
+  "runs": [
+    {
+      "ordinal": 1,
+      "status": "completed",
+      "requestedAt": "2026-12-18T15:40:45.895Z",
+      "startedAt": "2026-12-18T15:40:48.133Z",
+      "completedAt": "2026-12-18T15:46:41.796Z",
+      "workSeconds": 353.66,
+      "wallSeconds": 355.9
+    },
+    {
+      "ordinal": 2,
+      "status": "completed",
+      "requestedAt": "2026-12-18T16:14:17.982Z",
+      "startedAt": "2026-12-18T16:14:18.014Z",
+      "completedAt": "2026-12-18T16:27:59.364Z",
+      "workSeconds": 821.35,
+      "wallSeconds": 821.38
+    }
+  ]
+}

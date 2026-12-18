@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elemental Benders Arena</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+    color: var(--foreground, #e6edf3);
+  }
+
+  .app {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toolbar {
+    background: var(--card, #161b22);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border-radius: var(--radius, 12px);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .controls-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button, select {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--foreground, #e6edf3);
+    background: var(--secondary, #21262d);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+    border-radius: calc(var(--radius, 10px) * 0.7);
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  button:hover, select:hover {
+    border-color: var(--ring, #58a6ff);
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  button.primary {
+    background: var(--primary, #2f81f7);
+    color: var(--primary-foreground, #ffffff);
+    border-color: transparent;
+  }
+
+  button.active {
+    background: var(--accent, #388bfd);
+    color: var(--accent-foreground, #ffffff);
+    border-color: transparent;
+  }
+
+  .status-pill {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--muted, rgba(255, 255, 255, 0.08));
+    color: var(--muted-foreground, #9da7b3);
+  }
+
+  .arena-box {
+    background: var(--card, #161b22);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border-radius: var(--radius, 12px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    border-radius: calc(var(--radius, 10px) * 0.8);
+    overflow: hidden;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    background: #0d1117;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 360px;
+  }
+
+  .overlay-banner {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 18, 0.68);
+    backdrop-filter: blur(3px);
+    z-index: 2;
+  }
+
+  .overlay-banner.visible {
+    display: flex;
+  }
+
+  .winner-card {
+    background: var(--popover, #1c2128);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.18));
+    border-radius: var(--radius, 12px);
+    padding: 16px 22px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .winner-card h2 {
+    margin: 0 0 4px 0;
+    font-size: 18px;
+  }
+
+  .winner-card p {
+    margin: 0 0 12px 0;
+    font-size: 12px;
+    color: var(--muted-foreground, #9da7b3);
+  }
+
+  .fighters-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 560px) {
+    .fighters-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .fighter-card {
+    background: var(--secondary, #1c2128);
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+    border-radius: calc(var(--radius, 10px) * 0.8);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, opacity 0.2s ease;
+  }
+
+  .fighter-card.controlled {
+    border-color: var(--ring, #58a6ff);
+    box-shadow: 0 0 0 1px var(--ring, #58a6ff);
+  }
+
+  .fighter-card.ko {
+    opacity: 0.48;
+  }
+
+  .fighter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .fighter-name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .fighter-meta {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    color: var(--muted-foreground, #9da7b3);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.08s linear;
+  }
+
+  .bar-chi {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted-foreground, #9da7b3);
+  }
+
+  .log-line {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 420px;
+  }
+
+  .hint-keys {
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <div class="controls-group">
+      <button id="btnToggle" class="primary">Pause</button>
+      <button id="btnRestart">New Match</button>
+      <select id="modeSelect" aria-label="Match Mode">
+        <option value="ffa">Free-For-All (4 Benders)</option>
+        <option value="teams">2v2 (Fire+Air vs Water+Earth)</option>
+      </select>
+      <button id="btnSpeed">1x Speed</button>
+      <button id="btnOrb">Drop Chi Orb</button>
+    </div>
+    <div class="controls-group">
+      <span id="timerPill" class="status-pill">00:00</span>
+      <span id="aiPill" class="status-pill">AI Sim · Click card to play</span>
+    </div>
+  </div>
+
+  <div class="arena-box">
+    <div class="canvas-wrap">
+      <canvas id="arena"></canvas>
+      <div id="winnerBanner" class="overlay-banner">
+        <div class="winner-card">
+          <h2 id="winnerTitle">Winner!</h2>
+          <p id="winnerSub">Match complete</p>
+          <button id="btnPlayAgain" class="primary">Fight Again</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fightersGrid" class="fighters-grid"></div>
+
+    <div class="footer-bar">
+      <div id="battleLog" class="log-line">Match started — elemental benders enter the ring.</div>
+      <div class="hint-keys">Play mode: WASD move · J / Space attack · K special · L dash</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const wrap = canvas.parentElement;
+
+  const btnToggle = document.getElementById('btnToggle');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnOrb = document.getElementById('btnOrb');
+  const modeSelect = document.getElementById('modeSelect');
+  const timerPill = document.getElementById('timerPill');
+  const aiPill = document.getElementById('aiPill');
+  const fightersGrid = document.getElementById('fightersGrid');
+  const battleLog = document.getElementById('battleLog');
+  const winnerBanner = document.getElementById('winnerBanner');
+  const winnerTitle = document.getElementById('winnerTitle');
+  const winnerSub = document.getElementById('winnerSub');
+  const btnPlayAgain = document.getElementById('btnPlayAgain');
+
+  const ELEMENTS = [
+    {
+      id: 'fire',
+      name: 'Ignis',
+      title: 'Fire',
+      color: '#ff5d3b',
+      glow: '#ff9b42',
+      hp: 105,
+      speed: 148,
+      atkCd: 0.48,
+      specCd: 3.4,
+      team: 0,
+      role: 'aggro'
+    },
+    {
+      id: 'water',
+      name: 'Aqua',
+      title: 'Water',
+      color: '#38bdf8',
+      glow: '#93c5fd',
+      hp: 112,
+      speed: 136,
+      atkCd: 0.56,
+      specCd: 4.0,
+      team: 1,
+      role: 'kite'
+    },
+    {
+      id: 'earth',
+      name: 'Terra',
+      title: 'Earth',
+      color: '#84cc16',
+      glow: '#bef264',
+      hp: 136,
+      speed: 112,
+      atkCd: 0.72,
+      specCd: 4.4,
+      team: 1,
+      role: 'tank'
+    },
+    {
+      id: 'air',
+      name: 'Aero',
+      title: 'Air',
+      color: '#c084fc',
+      glow: '#e9d5ff',
+      hp: 96,
+      speed: 172,
+      atkCd: 0.42,
+      specCd: 3.2,
+      team: 0,
+      role: 'skirmish'
+    }
+  ];
+
+  let W = 680;
+  let H = 360;
+  let paused = false;
+  let speedMult = 1;
+  let matchMode = 'ffa';
+  let matchTime = 0;
+  let ringRadius = 170;
+  let ringCenter = { x: 340, y: 180 };
+  let controlledId = null;
+  let matchOver = false;
+
+  let benders = [];
+  let projectiles = [];
+  let particles = [];
+  let waves = [];
+  let floatTexts = [];
+  let orbs = [];
+  let keys = {};
+  let orbTimer = 4.5;
+
+  function resizeCanvas() {
+    const rect = wrap.getBoundingClientRect();
+    W = Math.max(300, Math.floor(rect.width));
+    H = 360;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ringCenter = { x: W / 2, y: H / 2 };
+  }
+
+  function setLog(msg) {
+    battleLog.textContent = msg;
+  }
+
+  function spawnParticles(x, y, color, count, speed = 120, size = 3, life = 0.45) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.9) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        color,
+        size: size * (0.6 + Math.random() * 0.8),
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  function addFloat(x, y, text, color) {
+    floatTexts.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+  }
+
+  function initMatch() {
+    resizeCanvas();
+    matchTime = 0;
+    matchOver = false;
+    ringRadius = Math.min(W, H) * 0.46;
+    projectiles = [];
+    particles = [];
+    waves = [];
+    floatTexts = [];
+    orbs = [];
+    orbTimer = 3.5;
+    winnerBanner.classList.remove('visible');
+
+    const spawnR = ringRadius * 0.68;
+    const spawnAngles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+    const spawns = spawnAngles.map(a => ({
+      x: ringCenter.x + Math.cos(a) * spawnR,
+      y: ringCenter.y + Math.sin(a) * spawnR
+    }));
+
+    benders = ELEMENTS.map((el, i) => ({
+      ...el,
+      x: spawns[i].x,
+      y: spawns[i].y,
+      vx: 0,
+      vy: 0,
+      r: el.id === 'earth' ? 17 : 14,
+      maxHp: el.hp,
+      chi: 40,
+      maxChi: 100,
+      atkTimer: 0.4 + Math.random() * 0.3,
+      specTimer: 1.5 + Math.random() * 1.2,
+      dashTimer: 0,
+      dashActive: 0,
+      shield: 0,
+      slow: 0,
+      burn: 0,
+      burnOwner: null,
+      hitFlash: 0,
+      aim: Math.atan2(H / 2 - spawns[i].y, W / 2 - spawns[i].x),
+      alive: true,
+      kos: 0,
+      dmgDealt: 0,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      strafeSwap: 1.2 + Math.random()
+    }));
+
+    buildHud();
+    updateControlLabel();
+    setLog(matchMode === 'teams'
+      ? '2v2 Match: Ignis + Aero vs Aqua + Terra!'
+      : 'Free-For-All: 4 elemental benders enter the arena!');
+  }
+
+  function buildHud() {
+    fightersGrid.innerHTML = '';
+    benders.forEach(b => {
+      const card = document.createElement('div');
+      card.className = 'fighter-card' + (controlledId === b.id ? ' controlled' : '');
+      card.dataset.id = b.id;
+      card.title = 'Click to take manual control (click again to return to AI)';
+      card.innerHTML = `
+        <div class="fighter-head">
+          <span class="fighter-name">
+            <span class="dot" style="background:${b.color}"></span>
+            <span>${b.name}</span>
+          </span>
+          <span class="ko-tag" style="font-size:10px;opacity:0.8">KO 0</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill hp-bar" style="width:100%;background:${b.color}"></div></div>
+        <div class="bar-track bar-chi"><div class="bar-fill chi-bar" style="width:40%;background:${b.glow}"></div></div>
+        <div class="fighter-meta">
+          <span class="hp-num">${b.hp}/${b.maxHp}</span>
+          <span class="role-tag">${matchMode === 'teams' ? (b.team === 0 ? 'Team A' : 'Team B') : b.title}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        controlledId = controlledId === b.id ? null : b.id;
+        updateControlLabel();
+        syncHud();
+      });
+      fightersGrid.appendChild(card);
+    });
+  }
+
+  function updateControlLabel() {
+    if (!controlledId) {
+      aiPill.textContent = 'AI Sim · Click card to play';
+    } else {
+      const b = benders.find(x => x.id === controlledId);
+      aiPill.textContent = b ? `Controlling ${b.name} (Click card for AI)` : 'AI Sim';
+    }
+  }
+
+  function syncHud() {
+    const cards = fightersGrid.children;
+    for (let i = 0; i < benders.length; i++) {
+      const b = benders[i];
+      const card = cards[i];
+      if (!card) continue;
+      card.classList.toggle('ko', !b.alive);
+      card.classList.toggle('controlled', controlledId === b.id);
+      const hpPct = Math.max(0, (b.hp / b.maxHp) * 100);
+      const chiPct = Math.max(0, Math.min(100, (b.chi / b.maxChi) * 100));
+      card.querySelector('.hp-bar').style.width = hpPct.toFixed(1) + '%';
+      card.querySelector('.chi-bar').style.width = chiPct.toFixed(1) + '%';
+      card.querySelector('.hp-num').textContent = b.alive ? `${Math.ceil(b.hp)}/${b.maxHp}` : 'KO';
+      card.querySelector('.ko-tag').textContent = `KO ${b.kos}`;
+    }
+    const mins = String(Math.floor(matchTime / 60)).padStart(2, '0');
+    const secs = String(Math.floor(matchTime % 60)).padStart(2, '0');
+    timerPill.textContent = `${mins}:${secs}`;
+  }
+
+  function isEnemy(a, b) {
+    if (a.id === b.id) return false;
+    if (matchMode === 'teams') return a.team !== b.team;
+    return true;
+  }
+
+  function damageBender(target, amount, attacker, labelColor) {
+    if (!target.alive) return;
+    let dmg = amount;
+    if (target.shield > 0) {
+      const absorbed = Math.min(target.shield, dmg * 0.65);
+      target.shield -= absorbed;
+      dmg -= absorbed;
+    }
+    target.hp -= dmg;
+    target.hitFlash = 0.14;
+    if (attacker && attacker.id !== target.id) {
+      attacker.dmgDealt += dmg;
+      attacker.chi = Math.min(attacker.maxChi, attacker.chi + 10);
+    }
+    target.chi = Math.min(target.maxChi, target.chi + 7);
+    addFloat(target.x + (Math.random() - 0.5) * 12, target.y - target.r - 4, `-${Math.round(dmg)}`, labelColor || target.color);
+
+    if (target.hp <= 0) {
+      target.hp = 0;
+      target.alive = false;
+      spawnParticles(target.x, target.y, target.color, 26, 170, 4.5, 0.7);
+      if (attacker && attacker.id !== target.id) {
+        attacker.kos += 1;
+        setLog(`${attacker.name} (${attacker.title}) knocked out ${target.name}!`);
+      } else {
+        setLog(`${target.name} fell to the shrinking arena!`);
+      }
+      checkWinner();
+    }
+  }
+
+  function fireBasic(b, angle) {
+    b.atkTimer = b.atkCd;
+    b.aim = angle;
+    const muzzleX = b.x + Math.cos(angle) * (b.r + 6);
+    const muzzleY = b.y + Math.sin(angle) * (b.r + 6);
+
+    if (b.id === 'fire') {
+      projectiles.push({
+        owner: b, x: muzzleX, y: muzzleY,
+        vx: Math.cos(angle) * 330, vy: Math.sin(angle) * 330,
+        r: 6, dmg: 13, color: '#ff5d3b', glow: '#fbbf24', life: 1.3, kind: 'fireball', knock: 95
+      });
+      spawnParticles(muzzleX, muzzleY, '#ff9b42', 4, 70, 2.5, 0.25);
+    } else if (b.id === 'water') {
+      projectiles.push({
+        owner: b, x: muzzleX, y: muzzleY,
+        vx: Math.cos(angle) * 290, vy: Math.sin(angle) * 290,
+        r: 6.5, dmg: 11, color: '#38bdf8', glow: '#bae6fd', life: 1.4, kind: 'waterbolt', knock: 120
+      });
+      spawnParticles(muzzleX, muzzleY, '#93c5fd', 4, 65, 2.5, 0.25);
+    } else if (b.id === 'earth') {
+      projectiles.push({
+        owner: b, x: muzzleX, y: muzzleY,
+        vx: Math.cos(angle) * 245, vy: Math.sin(angle) * 245,
+        r: 9, dmg: 17, color: '#84cc16', glow: '#d9f99d', life: 1.35, kind: 'boulder', knock: 165
+      });
+      spawnParticles(muzzleX, muzzleY, '#a3e635', 5, 65, 3, 0.3);
+    } else if (b.id === 'air') {
+      for (const offset of [-0.09, 0.09]) {
+        const a = angle + offset;
+        projectiles.push({
+          owner: b, x: muzzleX, y: muzzleY,
+          vx: Math.cos(a) * 380, vy: Math.sin(a) * 380,
+          r: 4.5, dmg: 6.5, color: '#c084fc', glow: '#f3e8ff', life: 0.95, kind: 'windblade', knock: 75
+        });
+      }
+      spawnParticles(muzzleX, muzzleY, '#e9d5ff', 4, 90, 2, 0.22);
+    }
+  }
+
+  function castSpecial(b, angle) {
+    if (b.chi < 45 || b.specTimer > 0) return false;
+    b.chi -= 45;
+    b.specTimer = b.specCd;
+    b.aim = angle;
+
+    if (b.id === 'fire') {
+      // Flame Nova: 7-bolt fan + dash forward
+      for (let i = -3; i <= 3; i++) {
+        const a = angle + i * 0.22;
+        projectiles.push({
+          owner: b, x: b.x + Math.cos(a) * 14, y: b.y + Math.sin(a) * 14,
+          vx: Math.cos(a) * 310, vy: Math.sin(a) * 310,
+          r: 6, dmg: 11, color: '#ff4500', glow: '#fde047', life: 0.95, kind: 'fireball', knock: 110
+        });
+      }
+      b.vx += Math.cos(angle) * 210;
+      b.vy += Math.sin(angle) * 210;
+      waves.push({ x: b.x, y: b.y, r: 10, maxR: 62, color: '#ff5d3b', life: 0.3, maxLife: 0.3 });
+      setLog(`${b.name} unleashed Flame Nova!`);
+    } else if (b.id === 'water') {
+      // Tidal Surge + self heal
+      const heal = 16;
+      b.hp = Math.min(b.maxHp, b.hp + heal);
+      addFloat(b.x, b.y - b.r - 8, `+${heal}`, '#38bdf8');
+      waves.push({ x: b.x, y: b.y, r: 14, maxR: 110, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
+      benders.forEach(t => {
+        if (!t.alive || !isEnemy(b, t)) return;
+        const d = Math.hypot(t.x - b.x, t.y - b.y);
+        if (d < 115) {
+          const pushA = Math.atan2(t.y - b.y, t.x - b.x);
+          t.vx += Math.cos(pushA) * 260;
+          t.vy += Math.sin(pushA) * 260;
+          t.slow = 1.6;
+          damageBender(t, 14, b, '#38bdf8');
+        }
+      });
+      setLog(`${b.name} cast Tidal Surge!`);
+    } else if (b.id === 'earth') {
+      // Stone Armor + Seismic Slam
+      b.shield = 26;
+      waves.push({ x: b.x, y: b.y, r: 16, maxR: 120, color: '#84cc16', life: 0.42, maxLife: 0.42 });
+      spawnParticles(b.x, b.y, '#a3e635', 16, 150, 3.8, 0.45);
+      benders.forEach(t => {
+        if (!t.alive || !isEnemy(b, t)) return;
+        const d = Math.hypot(t.x - b.x, t.y - b.y);
+        if (d < 122) {
+          const pushA = Math.atan2(t.y - b.y, t.x - b.x);
+          t.vx += Math.cos(pushA) * 280;
+          t.vy += Math.sin(pushA) * 280;
+          damageBender(t, 20, b, '#a3e635');
+        }
+      });
+      setLog(`${b.name} triggered Seismic Slam + Stone Armor!`);
+    } else if (b.id === 'air') {
+      // Cyclone Ring
+      waves.push({ x: b.x, y: b.y, r: 14, maxR: 125, color: '#c084fc', life: 0.36, maxLife: 0.36 });
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8 + angle;
+        projectiles.push({
+          owner: b, x: b.x + Math.cos(a) * 14, y: b.y + Math.sin(a) * 14,
+          vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+          r: 5, dmg: 9, color: '#c084fc', glow: '#f5d0fe', life: 0.85, kind: 'windblade', knock: 145
+        });
+      }
+      b.dashActive = 0.25;
+      b.vx += Math.cos(angle + Math.PI) * 170;
+      b.vy += Math.sin(angle + Math.PI) * 170;
+      setLog(`${b.name} released Tempests Cyclone!`);
+    }
+    return true;
+  }
+
+  function dashBender(b, moveX, moveY) {
+    if (b.dashTimer > 0) return;
+    b.dashTimer = 1.6;
+    b.dashActive = 0.18;
+    let dx = moveX;
+    let dy = moveY;
+    if (Math.hypot(dx, dy) < 0.1) {
+      dx = Math.cos(b.aim);
+      dy = Math.sin(b.aim);
+    } else {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+    }
+    b.vx += dx * 320;
+    b.vy += dy * 320;
+    spawnParticles(b.x, b.y, b.glow, 10, 90, 3, 0.35);
+  }
+
+  function checkWinner() {
+    if (matchOver) return;
+    const alive = benders.filter(b => b.alive);
+    if (matchMode === 'ffa') {
+      if (alive.length <= 1) {
+        matchOver = true;
+        const win = alive[0];
+        winnerTitle.textContent = win ? `${win.name} (${win.title}) Wins!` : 'Double KO Draw!';
+        winnerTitle.style.color = win ? win.color : 'var(--foreground)';
+        winnerSub.textContent = win
+          ? `${win.kos} KOs · ${Math.round(win.dmgDealt)} damage dealt in ${Math.round(matchTime)}s`
+          : `All benders fell at ${Math.round(matchTime)}s`;
+        winnerBanner.classList.add('visible');
+      }
+    } else {
+      const team0 = alive.some(b => b.team === 0);
+      const team1 = alive.some(b => b.team === 1);
+      if (!team0 || !team1) {
+        matchOver = true;
+        if (!team0 && !team1) {
+          winnerTitle.textContent = '2v2 Draw!';
+          winnerTitle.style.color = 'var(--foreground)';
+        } else if (team0) {
+          winnerTitle.textContent = 'Team A (Fire & Air) Wins!';
+          winnerTitle.style.color = '#ff8a5b';
+        } else {
+          winnerTitle.textContent = 'Team B (Water & Earth) Wins!';
+          winnerTitle.style.color = '#38bdf8';
+        }
+        winnerSub.textContent = `Match finished in ${Math.round(matchTime)}s`;
+        winnerBanner.classList.add('visible');
+      }
+    }
+  }
+
+  function spawnChiOrb() {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random() * Math.max(20, ringRadius - 35);
+    orbs.push({
+      x: ringCenter.x + Math.cos(a) * r,
+      y: ringCenter.y + Math.sin(a) * r,
+      r: 8,
+      pulse: 0
+    });
+  }
+
+  function updateAI(b, dt) {
+    const enemies = benders.filter(o => o.alive && isEnemy(b, o));
+    if (!enemies.length) return;
+
+    let target = enemies[0];
+    let bestScore = Infinity;
+    for (const e of enemies) {
+      const dist = Math.hypot(e.x - b.x, e.y - b.y);
+      const score = dist + e.hp * 0.6;
+      if (score < bestScore) {
+        bestScore = score;
+        target = e;
+      }
+    }
+
+    const dx = target.x - b.x;
+    const dy = target.y - b.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+    b.aim = angle;
+
+    b.strafeSwap -= dt;
+    if (b.strafeSwap <= 0) {
+      b.strafeDir *= -1;
+      b.strafeSwap = 1.1 + Math.random() * 1.4;
+    }
+
+    // Ideal range per role
+    const idealDist = b.role === 'tank' ? 85 : b.role === 'aggro' ? 115 : 175;
+    let moveX = 0;
+    let moveY = 0;
+
+    // Orb attraction if nearby
+    let chasedOrb = null;
+    for (const orb of orbs) {
+      const od = Math.hypot(orb.x - b.x, orb.y - b.y);
+      if (od < 110 && (!chasedOrb || od < chasedOrb.d)) {
+        chasedOrb = { orb, d: od };
+      }
+    }
+
+    if (chasedOrb) {
+      const oa = Math.atan2(chasedOrb.orb.y - b.y, chasedOrb.orb.x - b.x);
+      moveX = Math.cos(oa);
+      moveY = Math.sin(oa);
+    } else {
+      const radial = dist > idealDist + 22 ? 1 : dist < idealDist - 22 ? -0.9 : 0.1;
+      const perpAngle = angle + (Math.PI / 2) * b.strafeDir;
+      moveX = Math.cos(angle) * radial + Math.cos(perpAngle) * 0.85;
+      moveY = Math.sin(angle) * radial + Math.sin(perpAngle) * 0.85;
+    }
+
+    // Ring boundary pull
+    const distCenter = Math.hypot(b.x - ringCenter.x, b.y - ringCenter.y);
+    if (distCenter > ringRadius - 32) {
+      const ca = Math.atan2(ringCenter.y - b.y, ringCenter.x - b.x);
+      moveX += Math.cos(ca) * 1.8;
+      moveY += Math.sin(ca) * 1.8;
+    }
+
+    // Dodge incoming projectiles
+    for (const p of projectiles) {
+      if (!isEnemy(b, p.owner)) continue;
+      const pdx = b.x - p.x;
+      const pdy = b.y - p.y;
+      const pd = Math.hypot(pdx, pdy);
+      if (pd < 68) {
+        const dot = pdx * p.vx + pdy * p.vy;
+        if (dot > 0) {
+          if (b.dashTimer <= 0 && b.id !== 'earth') {
+            dashBender(b, -p.vy, p.vx);
+          } else {
+            moveX += (-p.vy / Math.max(1, Math.hypot(p.vx, p.vy))) * 1.4;
+            moveY += (p.vx / Math.max(1, Math.hypot(p.vx, p.vy))) * 1.4;
+          }
+          break;
+        }
+      }
+    }
+
+    const mLen = Math.hypot(moveX, moveY) || 1;
+    const spd = b.speed * (b.slow > 0 ? 0.58 : 1);
+    b.vx += (moveX / mLen) * spd * dt * 6.5;
+    b.vy += (moveY / mLen) * spd * dt * 6.5;
+
+    // Lead aim slightly
+    const leadT = Math.min(0.35, dist / 320);
+    const aimX = target.x + target.vx * leadT - b.x;
+    const aimY = target.y + target.vy * leadT - b.y;
+    const fireAngle = Math.atan2(aimY, aimX);
+
+    if (b.chi >= 50 && b.specTimer <= 0 && (dist < 145 || b.hp < b.maxHp * 0.55)) {
+      castSpecial(b, fireAngle);
+    } else if (b.atkTimer <= 0) {
+      fireBasic(b, fireAngle);
+    }
+  }
+
+  function updatePlayer(b, dt) {
+    let mx = 0;
+    let my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my);
+      mx /= len;
+      my /= len;
+      b.aim = Math.atan2(my, mx);
+      const spd = b.speed * (b.slow > 0 ? 0.58 : 1);
+      b.vx += mx * spd * dt * 7.2;
+      b.vy += my * spd * dt * 7.2;
+    }
+
+    // Auto-face nearest enemy when attacking if standing still or holding attack
+    const enemies = benders.filter(o => o.alive && isEnemy(b, o));
+    let aimAngle = b.aim;
+    if (enemies.length) {
+      let nearest = enemies[0];
+      let nd = Infinity;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - b.x, e.y - b.y);
+        if (d < nd) { nd = d; nearest = e; }
+      }
+      if (mx === 0 && my === 0) {
+        aimAngle = Math.atan2(nearest.y - b.y, nearest.x - b.x);
+        b.aim = aimAngle;
+      }
+    }
+
+    if ((keys['KeyJ'] || keys['Space']) && b.atkTimer <= 0) {
+      fireBasic(b, aimAngle);
+    }
+    if (keys['KeyK']) {
+      castSpecial(b, aimAngle);
+    }
+    if (keys['KeyL']) {
+      dashBender(b, mx, my);
+    }
+  }
+
+  function step(dt) {
+    if (paused || matchOver) return;
+    matchTime += dt;
+
+    // Gentle ring shrink after 12s to guarantee decisive finishes
+    if (matchTime > 12 && ringRadius > 95) {
+      ringRadius = Math.max(95, ringRadius - dt * 2.8);
+    }
+
+    orbTimer -= dt;
+    if (orbTimer <= 0 && orbs.length < 2) {
+      spawnChiOrb();
+      orbTimer = 5.5;
+    }
+
+    for (const b of benders) {
+      if (!b.alive) continue;
+      b.atkTimer = Math.max(0, b.atkTimer - dt);
+      b.specTimer = Math.max(0, b.specTimer - dt);
+      b.dashTimer = Math.max(0, b.dashTimer - dt);
+      b.dashActive = Math.max(0, b.dashActive - dt);
+      b.hitFlash = Math.max(0, b.hitFlash - dt);
+      b.slow = Math.max(0, b.slow - dt);
+      b.chi = Math.min(b.maxChi, b.chi + dt * 6.5);
+
+      if (b.burn > 0) {
+        b.burn -= dt;
+        if (Math.random() < dt * 8) {
+          spawnParticles(b.x, b.y, '#ff6b35', 1, 45, 2.2, 0.25);
+        }
+        damageBender(b, dt * 4.5, b.burnOwner, '#fb923c');
+        if (!b.alive) continue;
+      }
+
+      if (controlledId === b.id) {
+        updatePlayer(b, dt);
+      } else {
+        updateAI(b, dt);
+      }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const damp = Math.pow(0.0018, dt);
+      b.vx *= damp;
+      b.vy *= damp;
+
+      // Clamp to canvas bounds
+      b.x = Math.max(b.r + 6, Math.min(W - b.r - 6, b.x));
+      b.y = Math.max(b.r + 6, Math.min(H - b.r - 6, b.y));
+
+      // Storm / out-of-ring damage
+      const dRing = Math.hypot(b.x - ringCenter.x, b.y - ringCenter.y);
+      if (dRing > ringRadius) {
+        if (Math.random() < dt * 5) {
+          spawnParticles(b.x, b.y, '#f87171', 1, 50, 2.4, 0.25);
+        }
+        b.hp -= dt * 8;
+        if (b.hp <= 0) {
+          damageBender(b, 1, null, '#f87171');
+        }
+      }
+    }
+
+    // Bender-to-bender soft separation
+    for (let i = 0; i < benders.length; i++) {
+      for (let j = i + 1; j < benders.length; j++) {
+        const a = benders[i];
+        const b = benders[j];
+        if (!a.alive || !b.alive) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 0.01;
+        const minD = a.r + b.r + 2;
+        if (dist < minD) {
+          const push = (minD - dist) * 0.5;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          a.x -= nx * push;
+          a.y -= ny * push;
+          b.x += nx * push;
+          b.y += ny * push;
+        }
+      }
+    }
+
+    // Chi orbs pickup
+    for (let i = orbs.length - 1; i >= 0; i--) {
+      const orb = orbs[i];
+      orb.pulse += dt * 4;
+      for (const b of benders) {
+        if (!b.alive) continue;
+        if (Math.hypot(b.x - orb.x, b.y - orb.y) < b.r + orb.r + 4) {
+          b.hp = Math.min(b.maxHp, b.hp + 15);
+          b.chi = Math.min(b.maxChi, b.chi + 35);
+          addFloat(b.x, b.y - b.r - 6, '+15 HP · +35 Chi', '#fde047');
+          spawnParticles(orb.x, orb.y, '#fde047', 12, 120, 3, 0.4);
+          orbs.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      if (Math.random() < 0.45) {
+        particles.push({
+          x: p.x, y: p.y,
+          vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20,
+          color: p.glow, size: p.r * 0.45, life: 0.18, maxLife: 0.18
+        });
+      }
+
+      let hit = false;
+      for (const b of benders) {
+        if (!b.alive || !isEnemy(p.owner, b)) continue;
+        if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r) {
+          const pa = Math.atan2(p.vy, p.vx);
+          b.vx += Math.cos(pa) * p.knock;
+          b.vy += Math.sin(pa) * p.knock;
+          if (p.kind === 'fireball') {
+            b.burn = 1.4;
+            b.burnOwner = p.owner;
+          } else if (p.kind === 'waterbolt') {
+            b.slow = Math.max(b.slow, 0.9);
+          }
+          damageBender(b, p.dmg, p.owner, p.color);
+          spawnParticles(p.x, p.y, p.color, 9, 130, 3, 0.35);
+          hit = true;
+          break;
+        }
+      }
+
+      if (hit || p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Particles, waves, floating text
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const w = waves[i];
+      w.life -= dt;
+      if (w.life <= 0) waves.splice(i, 1);
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= dt * 26;
+      ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle arena floor grid
+    const bgGrad = ctx.createRadialGradient(ringCenter.x, ringCenter.y, 20, ringCenter.x, ringCenter.y, Math.max(W, H) * 0.65);
+    bgGrad.addColorStop(0, '#161f2e');
+    bgGrad.addColorStop(1, '#0b0e14');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 36) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 36) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Danger zone outside ring
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.arc(ringCenter.x, ringCenter.y, ringRadius, 0, Math.PI * 2, true);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
+    ctx.fill();
+    ctx.restore();
+
+    // Arena ring border
+    ctx.beginPath();
+    ctx.arc(ringCenter.x, ringCenter.y, ringRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = matchTime > 12 ? 'rgba(248, 113, 113, 0.65)' : 'rgba(148, 163, 184, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center elemental emblem
+    ctx.beginPath();
+    ctx.arc(ringCenter.x, ringCenter.y, 26, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Chi orbs
+    for (const orb of orbs) {
+      const r = orb.r + Math.sin(orb.pulse) * 1.8;
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.18)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+    }
+
+    // Shockwaves
+    for (const w of waves) {
+      const t = 1 - w.life / w.maxLife;
+      const r = w.r + (w.maxR - w.r) * t;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = w.color;
+      ctx.globalAlpha = Math.max(0, w.life / w.maxLife) * 0.75;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Projectiles
+    for (const p of projectiles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
+      ctx.fillStyle = p.glow;
+      ctx.globalAlpha = 0.28;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+
+    // Benders
+    for (const b of benders) {
+      if (!b.alive) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 7, b.y - 7); ctx.lineTo(b.x + 7, b.y + 7);
+        ctx.moveTo(b.x + 7, b.y - 7); ctx.lineTo(b.x - 7, b.y + 7);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      // Shadow
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + b.r + 2, b.r * 0.85, 4, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      // Player indicator ring
+      if (controlledId === b.id) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Stone shield aura
+      if (b.shield > 0) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Body
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : b.color;
+      ctx.fill();
+      ctx.strokeStyle = b.glow;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Direction / bending stance orb
+      const handX = b.x + Math.cos(b.aim) * (b.r + 3);
+      const handY = b.y + Math.sin(b.aim) * (b.r + 3);
+      ctx.beginPath();
+      ctx.arc(handX, handY, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = b.glow;
+      ctx.fill();
+
+      // Overhead mini HP bar & name
+      const bw = 30;
+      const bx = b.x - bw / 2;
+      const by = b.y - b.r - 12;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(bx, by, bw, 4);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.maxHp), 4);
+
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e6edf3';
+      ctx.fillText(b.name, b.x, by - 3);
+    }
+
+    // Floating damage / heal numbers
+    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    for (const ft of floatTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    const subSteps = speedMult;
+    const stepDt = rawDt;
+    for (let s = 0; s < subSteps; s++) {
+      step(stepDt);
+    }
+    draw();
+    syncHud();
+    requestAnimationFrame(loop);
+  }
+
+  btnToggle.addEventListener('click', () => {
+    paused = !paused;
+    btnToggle.textContent = paused ? 'Resume' : 'Pause';
+  });
+
+  btnRestart.addEventListener('click', () => {
+    paused = false;
+    btnToggle.textContent = 'Pause';
+    initMatch();
+  });
+
+  btnPlayAgain.addEventListener('click', () => {
+    paused = false;
+    btnToggle.textContent = 'Pause';
+    initMatch();
+  });
+
+  modeSelect.addEventListener('change', () => {
+    matchMode = modeSelect.value;
+    initMatch();
+  });
+
+  btnSpeed.addEventListener('click', () => {
+    speedMult = speedMult === 1 ? 2 : 1;
+    btnSpeed.textContent = `${speedMult}x Speed`;
+    btnSpeed.classList.toggle('active', speedMult === 2);
+  });
+
+  btnOrb.addEventListener('click', () => {
+    spawnChiOrb();
+    setLog('A golden Chi Orb appeared in the arena!');
+  });
+
+  window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && controlledId) {
+      e.preventDefault();
+    }
+    keys[e.code] = true;
+  });
+
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  initMatch();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
