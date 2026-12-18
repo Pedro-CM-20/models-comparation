@@ -4,7 +4,8 @@
 
 Playable showcase and benchmark of **9 AI models** given the same prompt to create a single-file HTML Elemental Benders fighting simulation.
 
-- **Play all 9 games:** open [`index.html`](index.html) (ready for GitHub Pages / any static host)
+- **Live web showcase (play all 9 games & view charts):** https://pedro-cm-20.github.io/models-comparation/
+- **Local entry point:** [`index.html`](index.html)
 - **Full metrics & pricing breakdown:** [`SUMMARY.md`](SUMMARY.md)
 - **Raw data:** [`data.json`](data.json) · [`summary.csv`](summary.csv)
 
